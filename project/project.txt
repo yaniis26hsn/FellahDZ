@@ -1,0 +1,111 @@
+I  GL 2026 V2.md`. It contains all 9 project proposals plus the **common requirements, deliverables, and grading grid**. The **Projet 9** section is identical to `proj.txt`; the markdown just adds the general rules that apply to every team.
+
+---
+
+## 1. The project: PanierLocal (DZ-Fellah Lite)
+
+**Pitch:** a simplified short-circuit marketplace connecting small local Algerian producers directly with consumers. Unlike a normal shop, the central idea is a **single cart that can mix products from several farms**, which then splits into **independent orders per producer**, while fighting food waste.
+
+### Actors
+| Actor | Role |
+|---|---|
+| **Client** | Browses the catalog, builds a multi-producer cart, validates it, follows their global order and its breakdown per producer. |
+| **Producteur** | Manages their own catalog (create/edit/deactivate products), receives only their own sub-orders and advances their status. |
+
+### MVP features
+1. **Authentication** — JWT, two roles (`client` / `producteur`), bcrypt password hashing.
+2. **Producer catalog** — each producer manages their own products (price, stock, category, unit type, fresh or not, harvest date, waste threshold).
+3. **Unified multi-producer cart** — one cart containing products from 1..N farms.
+4. **Order breakdown** — one global client order + N independent sub-orders (one per producer), with a dashboard of orders broken down by producer.
+
+### The 2 mandatory business rules
+
+**A. Typology & splitting (Typologie & Ventilation)**
+- Product sold **"à l'unité"** → quantity must be an **integer** (e.g. 2 jars of honey; 1.5 is rejected).
+- Product sold **"au poids"** → quantity is a **decimal in kg** (e.g. 1.5 kg of tomatoes).
+- When a cart contains products from **2 producers**, validating it creates **1 parent order** for the client and **2 independent sub-orders**, one per producer. Each sub-order has its own status (`en_attente → acceptee → en_preparation → prete → livree`, or `refusee`), while the parent order’s status is derived from its sub-orders.
+
+**B. Automatic Anti-Waste rule**
+- A product is eligible if: it is **fresh**, its **harvest date is more than 48h old**, and its **stock is above the defined threshold**.
+- It then automatically gets a **-40 % discount**, computed **dynamically** on every read and at checkout (no cron job / no paid scheduler).
+- Both the cart display and the billed order must show exactly the same discounted price.
+
+### Free external data integration
+A **"dirty" CSV** of the Algerian fruit/vegetable seasonality calendar (inconsistent casing, extra spaces, duplicates, etc.) must be **imported and cleaned by a script**. Matching products then display a **"Produit de saison"** badge, and the home page offers a **season filter**.
+
+### Targeted UML (core business only)
+| Diagram | Focus |
+|---|---|
+| Use Case | Actors + MVP scope |
+| Classes | Persisted entities, typed attributes, cardinalities |
+| Sequence | Cart validation → parent order + sub-orders creation |
+| State Machine | Lifecycle of a **Sub-Order** |
+| Activity | Dynamic Anti-Waste calculation + seasonality check |
+| Deployment | Browser → Vercel/Cloudflare → Render → Neon/Supabase |
+
+---
+
+## 2. Non-functional requirements (common to all projects)
+
+- **Stack:** Python **FastAPI** (or Django REST) + **PostgreSQL on Neon/Supabase**; **React + Vite**, Zustand or Context, Tailwind or MUI. Everything **100% free, no credit card**.
+- **Code quality:** layered architecture **Routes → Services → Models** (no complex business logic in routes), `black` + `ruff` backend, `ESLint` + `Prettier` frontend, `.env.example`, **zero secrets in Git**.
+- **Security:** JWT with expiration, bcrypt hashing, RBAC + ownership checks (a user can never read/modify another user’s products, cart, orders or sub-orders), Pydantic validation, strict CORS, ORM only (no SQL concatenation).
+- **Performance:** indexes on FKs and filtered columns, no N+1 (`joinedload`/`selectinload`), loading spinners, `GET /health` + cold-start waiting message (Render free sleeps after 15 min, ~30 s wake-up).
+- **Tests:** **≥ 5 unit tests** on pure business logic + **≥ 2 integration tests** on critical endpoints (pytest + TestClient on test DB). Robust 4xx error handling. Playwright/Cypress E2E is optional bonus.
+- **Git & CI:** feature branches (`feat/...`), Pull Requests reviewed by another member, balanced commits; GitHub Actions running **lint + format + tests + build**, with green badge in `README.md`. Dockerfile optional bonus.
+- **Deployment:** frontend on Vercel/Cloudflare Pages/Firebase, backend on Render, DB on Neon/Supabase (persistent > 30 days), **publicly accessible on demo day**.
+- **DB scripts:** ORM **migrations** (Alembic) able to recreate the full schema from zero + a realistic **seeding script**.
+
+---
+
+## 3. Deliverables & grading priorities (100 pts)
+
+| Axis | Points | Key items |
+|---|---|---|
+| **1. Engineering & quality** | **40** | Layered architecture, lint/format, env variables (10) · normalized DB, migrations, indexes, no N+1, seeding (10) · unit + integration tests, robustness (10) · JWT, bcrypt, RBAC/ownership, Pydantic, CORS (10) |
+| **2. Features, UX & deployment** | **35** | Complete MVP (12) · exact business rules + clean external data integration (13) · responsive UI, loading/cold-start, **live deployed app** (10) |
+| **3. Agile, UML & professionalism** | **25** | Kanban + sprint reports with "Changement de Cap" section, Git branches/PRs, green CI badge (8) · 6 accurate UML diagrams, ADR, README, DEPLOYMENT, `/docs` (9) · presentation + **individual live code audit** (8) |
+
+**Important:** each member is audited **individually** on the code: guided navigation in a key service/component, a small live modification, and diagnosing a simulated bug across frontend → API → DB. So nobody can only know "their" part.
+
+---
+
+## 4. What your team of 3 should do
+
+### Suggested roles (balanced, not siloed)
+| Member | Primary ownership | Also responsible for |
+|---|---|---|
+| **A — Backend / DB** | SQLAlchemy models, FastAPI routes, services (`pricing`, `cart`, `orders`, `order_state`, `seasonality`), RBAC, Alembic, seed | Backend tests, DB indexes/concurrency |
+| **B — Frontend / UX** | React/Vite/Tailwind pages, Zustand stores, API client, loading/error states, cold-start message, responsive | Consuming `/docs`, manual E2E checks |
+| **C — DevOps / QA / Docs** | GitHub Actions, deployment (Render + Vercel + Neon), CSV import script, README, ADR, UML, sprint reports, Kanban | Reviewing PRs, maintaining demo data |
+
+Everyone reviews at least one PR from another member and understands the whole flow.
+
+### Timeline (4 weeks, 2 sprints)
+
+**Sprint 1 — Weeks 1–2**
+- **Week 1:** create public GitHub repo, Kanban (`À faire / En cours / En revue / Terminé`) with tickets assigned, first draft of UML committed (**milestone end of week 1**), scaffolding FastAPI + React/Vite, `.env.example`, CI skeleton, auth JWT/bcrypt.
+- **Week 2:** producer catalog, multi-producer cart, checkout → parent order + sub-orders, state machine, anti-waste dynamic pricing, dirty CSV import/cleanup + "Produit de saison" badge/filter, seed data, ≥5 unit + ≥2 integration tests, **write `docs/SPRINT_1.md`**.
+
+**Sprint 2 — Weeks 3–4**
+- **Week 3:** UX polish (spinners, errors, responsive, cold-start wait), RBAC/ownership tests, fix indexes/N+1, **add Alembic migrations** (schema recreatable from zero), optional Docker, deploy Neon + Render + Vercel/Cloudflare, configure env vars & CORS, seed production, verify live URLs.
+- **Week 4:** freeze code, full smoke test on the live app, finalize README (team names, live links, CI badge, demo accounts, Kanban link), ADR, DEPLOYMENT, `docs/SPRINT_2.md`, 8–12 slides, rehearse the demo and **each member rehearses the three audit exercises**.
+
+### Git workflow to respect from day 1
+- Work on `feat/<feature>` or `fix/<bug>` branches, never directly on `main`.
+- Open Pull Requests, get approval from another member, merge only when CI is green.
+- Keep commits balanced across the 3 members and make clear messages.
+
+---
+
+## 5. Where the existing `mvp/` folder fits
+
+A working MVP already exists in `mvp/` (backend + frontend + 21 passing tests + CI + UML/ADR/deployment docs). It already covers the MVP features and business rules, so you can use it as your base — **but to score full marks you still need to:**
+
+1. **Push it to a public GitHub repo** under your team accounts, with real branches/PRs/commit history and replace the badge `OWNER/REPO`, team names, and add the public Kanban link in `README.md`.
+2. **Add Alembic migrations** — the spec explicitly requires migration files able to recreate the schema from zero; the current code uses `create_all` at startup (a real gap).
+3. **Deploy online**: Neon/Supabase PostgreSQL → Render backend → Vercel/Cloudflare frontend, with env vars, `CORS_ORIGINS` and seeded demo data; put the live URLs in README.
+4. **Personalize** the sprint reports/demo scenario and optionally add the bonus items (Docker, Playwright E2E).
+5. **Prepare the defense**: 8–12 slides and individual code-audit rehearsal for all 3 members.
+
+In short: the technical MVP is already in place; the remaining work is mostly **compliance with the process deliverables (migrations, public Git history, Kanban, live deployment) and making sure every teammate can explain and modify the code live.**

@@ -1,4 +1,7 @@
-# Rapport de Sprint 2 (Semaines 3–4)
+# Rapport de Sprint 2 (Jours 11–20 — 2 blocs de 5 jours)
+
+> Calendrier resserré : 20 jours au total (2 sprints de 10 jours, chacun en 2 blocs de 5 jours).
+> Livraison finale et soutenance au **Jour 20**.
 
 ## Objectifs du sprint
 

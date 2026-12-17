@@ -1,4 +1,7 @@
-# Rapport de Sprint 1 (Semaines 1–2)
+# Rapport de Sprint 1 (Jours 1–10 — 2 blocs de 5 jours)
+
+> Calendrier resserré : 20 jours au total (2 sprints de 10 jours, chacun en 2 blocs de 5 jours).
+> Jalon de conception validé au **Jour 5** (dépôt GitHub, premier jet UML, Kanban).
 
 ## Objectifs du sprint
 

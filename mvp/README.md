@@ -198,6 +198,7 @@ Règles de conception respectées :
 - [Modélisation UML (6 diagrammes Mermaid)](docs/UML.md)
 - [Journal des décisions d'architecture (ADR)](docs/ADR.md)
 - [Guide de déploiement](docs/DEPLOYMENT.md)
+- [Plan resserré sur 20 jours](docs/PLAN_20_JOURS.md)
 - [Rapport Sprint 1](docs/SPRINT_1.md) · [Rapport Sprint 2](docs/SPRINT_2.md)
 - Swagger généré automatiquement : `/docs` (OpenAPI : `/openapi.json`)
 
