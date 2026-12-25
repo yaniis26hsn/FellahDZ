@@ -1,0 +1,1 @@
+"""PanierLocal backend application package."""
