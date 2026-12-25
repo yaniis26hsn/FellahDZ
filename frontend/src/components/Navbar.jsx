@@ -1,0 +1,90 @@
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { ROLE_LABELS } from '../lib/format'
+import { useAuthStore } from '../store/auth'
+
+function navLinkClass({ isActive }) {
+  return `rounded-lg px-3 py-2 text-sm font-medium transition ${
+    isActive
+      ? 'bg-emerald-50 text-emerald-800'
+      : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+  }`
+}
+
+export default function Navbar() {
+  const token = useAuthStore((state) => state.token)
+  const user = useAuthStore((state) => state.user)
+  const logout = useAuthStore((state) => state.logout)
+  const navigate = useNavigate()
+  const isAuthenticated = Boolean(token && user)
+
+  function handleLogout() {
+    logout()
+    navigate('/')
+  }
+
+  return (
+    <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/90 backdrop-blur">
+      <nav
+        className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6"
+        aria-label="Navigation principale"
+      >
+        <Link
+          to="/"
+          className="flex items-center gap-2 text-lg font-bold tracking-tight text-emerald-800"
+        >
+          <span
+            aria-hidden="true"
+            className="grid h-8 w-8 place-items-center rounded-full bg-emerald-600 text-base text-white shadow-sm"
+          >
+            🧺
+          </span>
+          PanierLocal
+        </Link>
+
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-1 sm:gap-2">
+          <NavLink to="/" end className={navLinkClass}>
+            Catalogue
+          </NavLink>
+
+          {isAuthenticated && user.role === 'producteur' && (
+            <NavLink to="/producteur" className={navLinkClass}>
+              Espace producteur
+            </NavLink>
+          )}
+
+          {isAuthenticated ? (
+            <>
+              <span className="hidden items-center gap-2 rounded-full bg-stone-100 px-3 py-1.5 text-xs font-medium text-stone-700 sm:inline-flex">
+                <span className="max-w-40 truncate">
+                  {user.role === 'producteur' && user.farm_name ? user.farm_name : user.full_name}
+                </span>
+                <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                  {ROLE_LABELS[user.role] || user.role}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
+              >
+                Déconnexion
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" className={navLinkClass}>
+                Connexion
+              </NavLink>
+              <Link
+                to="/register"
+                className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+              >
+                Créer un compte
+              </Link>
+            </>
+          )}
+        </div>
+      </nav>
+    </header>
+  )
+}
