@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | **Yanis Hassaini** | Backend + DevOps | `backend/` : FastAPI, SQLAlchemy, auth JWT/bcrypt, catalogue, migrations, seed, tests, CI |
 | **Ameur Yacine** | Frontend | `frontend/` : React + Vite + Tailwind + Zustand, pages, états de chargement/erreur |
-| **Ensemble** | UML & documentation | 6 diagrammes UML (`uml/`), README, contrat d'API, revues de PR |
+| **Ensemble** | UML & documentation | 15 diagrammes UML (`uml/` : 6 de conception + 9 détaillés), README, contrat d'API, revues de PR |
 
 **Kanban :** [PanierLocal (FellahDZ) — GitHub Project](https://github.com/users/yaniis26hsn/projects/1)
 
@@ -86,8 +86,8 @@ frontend/                    # Membre B — SPA React
     App.jsx, main.jsx, index.css
   .env.example, package.json, package-lock.json, vite.config.js, eslint.config.js, .prettierrc.json
 
-uml/                         # 6 diagrammes UML v0 (Mermaid) + README
-docs/API_CONTRACT.md         # contrat d'API détaillé (Semaine 1)
+uml/                         # 15 diagrammes UML (Mermaid : 6 conception + 9 détaillés) + README
+plan/API_CONTRACT.md         # contrat d'API détaillé (Semaine 1)
 roadmap/week1.md             # feuille de route détaillée de la Semaine 1
 ```
 
@@ -165,7 +165,7 @@ catégories. Ces identifiants sont uniquement des données de démonstration.
 
 ## 4. API — résumé
 
-Contrat complet (schémas, exemples, codes d'erreur) : [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
+Contrat complet (schémas, exemples, codes d'erreur) : [`plan/API_CONTRACT.md`](plan/API_CONTRACT.md).
 Documentation interactive générée par FastAPI : `/docs` (Swagger) et `/redoc`.
 
 | Méthode | Endpoint | Auth | Rôle | Description |
@@ -252,13 +252,14 @@ npm run build
 
 ## 7. UML et documentation
 
-- [`uml/README.md`](uml/README.md) — index des **6 diagrammes UML v0** (Mermaid) : cas d'utilisation,
-  classes, séquence (validation de commande), états-transitions (sous-commande), activité
-  (anti-gaspi + saisonnalité), déploiement.
-- [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) — contrat d'API de la Semaine 1.
-- `docs/ADR.md`, `docs/DEPLOYMENT.md`, `docs/SPRINT_1.md`, `docs/SPRINT_2.md`, `docs/UML.md`
-  proviennent de l'ancienne base abandonnée : ils seront réécrits aux jours 13–17 pour refléter
-  cette nouvelle implémentation.
+- [`uml/README.md`](uml/README.md) — index des **15 diagrammes UML** (Mermaid) : 6 diagrammes de
+  conception (`01`–`06` : cas d'utilisation, classes, séquence de validation de commande,
+  états-transitions de sous-commande, activité anti-gaspi + saisonnalité, déploiement) et
+  9 diagrammes détaillés de l'implémentation Semaine 1 (`07`–`15`).
+- [`plan/API_CONTRACT.md`](plan/API_CONTRACT.md) — contrat d'API de la Semaine 1.
+- [`plan/ADR.md`](plan/ADR.md), [`plan/DEPLOYMENT.md`](plan/DEPLOYMENT.md),
+  [`plan/SPRINT_1.md`](plan/SPRINT_1.md), [`plan/SPRINT_2.md`](plan/SPRINT_2.md),
+  [`plan/UML.md`](plan/UML.md) — documentation technique et de gestion.
 - Suivi : [`roadmap/week1.md`](roadmap/week1.md), [`plan/PLAN_20_JOURS.md`](plan/PLAN_20_JOURS.md).
 
 ---
