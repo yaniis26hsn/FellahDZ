@@ -12,61 +12,52 @@ sequenceDiagram
     participant S as Service orders.checkout
     participant P as Service pricing
     participant DB as PostgreSQL
-
-    C->>F: Cliquer « Valider la commande »
+ 
+    C->>F: Valider la commande
     F->>API: POST /api/orders (Bearer JWT)
     API->>API: get_current_user + require_role(client)
-
-    alt JWT invalide ou rôle incorrect
+    break JWT invalide ou rôle incorrect
         API-->>F: 401 ou 403
         F-->>C: Message d'erreur
-    else JWT valide
-        API->>S: checkout(db, client)
-        S->>DB: SELECT cart + cart_items du client
-
-        alt Panier vide
-            S-->>API: BusinessValidationError - panier vide
-            API-->>F: 422 detail panier vide
-        else Panier non vide
-            S->>DB: SELECT products ... FOR UPDATE
-
-            loop Pour chaque ligne du panier
-                S->>S: validate_quantity(unit_type, quantity)
-
-                alt Quantité invalide (ex. 1.5 pour unite)
-                    S-->>API: BusinessValidationError
-                    API-->>F: 422 detail quantité invalide
-                else Quantité valide
-                    alt Stock insuffisant
-                        S-->>API: ConflictError
-                        API-->>F: 409 detail stock insuffisant
-                    else Stock suffisant
-                        S->>P: compute_pricing(product, now)
-                        P-->>S: unit_price, final_unit_price, discount_percent, is_anti_waste
-                    end
-                end
-            end
-
-            S->>DB: INSERT orders (1 commande parente)
-
-            loop Pour chaque producteur distinct du panier
-                S->>DB: INSERT sub_orders (statut en_attente)
-                loop Pour chaque produit de ce producteur
-                    S->>DB: INSERT sub_order_items (snapshot nom, unité, prix, remise, quantité)
-                    S->>DB: UPDATE products SET stock = stock - quantity
-                end
-            end
-
-            S->>DB: DELETE cart_items du client
-            S->>DB: COMMIT
-
-            S-->>API: OrderOut (1 commande parente + N sous-commandes)
-            API-->>F: 201 Created
-            F-->>C: Redirection vers /commandes et message de succès
+    end
+    API->>S: checkout(db, client)
+    S->>DB: SELECT cart + cart_items
+    break Panier vide
+        S-->>API: BusinessValidationError
+        API-->>F: 422
+        F-->>C: Message d'erreur
+    end
+    S->>DB: SELECT products FOR UPDATE
+    loop Pour chaque ligne du panier
+        S->>S: Vérifier disponibilité et validate_quantity
+        break Produit indisponible ou quantité invalide
+            S->>DB: ROLLBACK
+            S-->>API: BusinessValidationError
+            API-->>F: 422
+            F-->>C: Message d'erreur
+        end
+        break Stock insuffisant
+            S->>DB: ROLLBACK
+            S-->>API: ConflictError
+            API-->>F: 409
+            F-->>C: Message d'erreur
+        end
+        S->>P: compute_pricing(product, now)
+        P-->>S: prix, remise, prix final
+    end
+    S->>DB: INSERT orders (commande parente)
+    loop Pour chaque producteur distinct
+        S->>DB: INSERT sub_orders (en_attente)
+        loop Pour chaque produit du producteur
+            S->>DB: INSERT sub_order_items (snapshot)
+            S->>DB: UPDATE products (décrément du stock)
         end
     end
-
-    Note over S,DB: Transaction unique : toute erreur annule l'ensemble (rollback).
+    S->>DB: DELETE cart_items
+    S->>DB: COMMIT
+    S-->>API: OrderOut (1 commande + N sous-commandes)
+    API-->>F: 201 Created
+    F-->>C: Confirmation et page des commandes
 ```
 
 ## Points clés

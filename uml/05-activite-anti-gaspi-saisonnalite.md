@@ -14,7 +14,7 @@ flowchart TD
     B -- Non --> N["Prix normal<br/>discount_percent = 0"]
     B -- Oui --> C{"harvest_date renseignée ?"}
     C -- Non --> N
-    C -- Oui --> D{"Récolte dater de plus de 48 h ?"}
+    C -- Oui --> D{"Récolte datant de plus de 48 h ?"}
     D -- Non --> N
     D -- Oui --> E{"Stock supérieur au seuil ?"}
     E -- Non --> N
@@ -31,16 +31,18 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    S(["Lire une ligne du CSV"]) --> T["Nettoyer : trim, minuscules,<br/>suppression des accents, ponctuation remplacée,<br/>espaces multiples réduits"]
-    T --> U{"Mois valides ?"}
-    U -- Non --> V["Ignorer la ligne<br/>et l'ajouter au rapport"]
-    U -- Oui --> W{"Doublon de normalized_name ?"}
-    W -- Oui --> M["Fusionner les mois"]
-    W -- Non --> I["Préparer l'entrée"]
-    M --> X[("UPSERT seasonal_calendar")]
-    I --> X
-    X --> Y(["Rapport d'import : lues / importées / ignorées"])
-    V --> Y
+    D([Début]) --> R{Reste une ligne ?}
+    R -- Oui --> T["Lire et nettoyer la ligne"]
+    T --> U{Nom et mois valides ?}
+    U -- Non --> V[Ajouter au rapport des rejets]
+    U -- Oui --> W{Nom déjà rencontré ?}
+    W -- Oui --> M[Fusionner les mois]
+    W -- Non --> I[Créer l'entrée]
+    V --> R
+    M --> R
+    I --> R
+    R -- Non --> X[("UPSERT seasonal_calendar")]
+    X --> Y([Rapport : lues, importées, rejetées])
 ```
 
 **Règles de nettoyage :**
