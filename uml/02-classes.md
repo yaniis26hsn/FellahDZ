@@ -152,10 +152,10 @@ classDiagram
     Product ..> Pricing : calcule
     Order ..> OrderStatus : dérive
 
-    User "1" --> "1" Role
-    Product "1" --> "1" Category
-    Product "1" --> "1" UnitType
-    SubOrder "1" --> "1" SubOrderStatus
+    User ..> Role
+    Product ..> Category
+    Product ..> UnitType
+    SubOrder ..> SubOrderStatus
 ```
 
 ## Notes de conception

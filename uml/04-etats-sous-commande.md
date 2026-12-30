@@ -16,7 +16,7 @@ stateDiagram-v2
     livree --> [*]
     refusee --> [*]
 
-    note right of en_attente : Toute transition non listée renvoie 409 ; producteur non propriétaire 403 ou 404 ; client 403.
+    note right of en_attente : Toute transition non listée renvoie 409 ; producteur non propriétaire 404 ; client 403.
 ```
 
 ## Règles et gardes
@@ -28,7 +28,7 @@ stateDiagram-v2
   - `prete → livree`.
 - **États terminaux** : `livree` et `refusee` (aucune transition sortante).
 - **Contrôle d'accès** : seul le **producteur propriétaire** de la sous-commande peut demander une
-  transition ; un autre producteur reçoit `403`/`404`, un client reçoit `403`.
+  transition ; un autre producteur reçoit `404`, un client reçoit `403`.
 - **Transition interdite** : toute autre transition (ex. `acceptee → livree`, `refusee → acceptee`,
   modification d'une sous-commande déjà `livree`) renvoie **`409 Conflict`**.
 - **Statut de la commande parente (`Order`)** : dérivé dynamiquement, jamais modifié directement :
