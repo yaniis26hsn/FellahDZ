@@ -1,103 +1,156 @@
-# Guide de déploiement — PanierLocal (offres gratuites uniquement)
+# Guide de déploiement — PanierLocal (DZ-Fellah Lite)
 
-Architecture cible : **Neon** (PostgreSQL) + **Render** (backend FastAPI) + **Vercel ou Cloudflare
-Pages** (frontend React). Aucune carte bancaire requise.
+Architecture gratuite : **Neon** (PostgreSQL) + **Render** (backend FastAPI) + **Vercel** (frontend
+React). Ce guide couvre le périmètre **Semaine 1** (authentification JWT, catalogue public, CRUD
+producteur) ; il sera complété aux jours 6–10 (panier, commandes, anti-gaspi, saisonnalité).
 
-## 1. Base de données PostgreSQL (Neon)
+## 0. Prérequis
 
-1. Créez un compte sur <https://neon.tech> et un projet (région proche, ex. `eu-central-1`).
-2. Copiez la chaîne de connexion **avec le driver psycopg**, par exemple :
-   `postgresql+psycopg://user:password@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`
-3. (Optionnel) Peuplez la base depuis votre poste en local :
+- Dépôt GitHub à jour sur `main` (avec `render.yaml`, `frontend/vercel.json` et `backend/requirements.txt`).
+- Comptes gratuits : [Neon](https://neon.tech), [Render](https://render.com), [Vercel](https://vercel.com).
+- Environnement local backend prêt (`backend/.venv`) pour appliquer les migrations et le seed.
+- **Aucun secret dans Git** : ni dans `.env`, ni dans `render.yaml`, ni dans un ticket.
 
-```bash
+---
+
+## 1. Base PostgreSQL avec Neon
+
+1. Sur <https://neon.tech> : **New Project**, nom `panierlocal`, région proche (ex. Frankfurt /
+   `eu-central-1`).
+2. Copiez la chaîne de connexion fournie (driver psycopg) :
+   `postgresql://user:password@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`
+3. Adaptez le schéma pour SQLAlchemy + psycopg 3 : remplacez `postgresql://` par
+   **`postgresql+psycopg://`**.
+4. Depuis `backend/`, appliquez les migrations puis le seed **sur Neon** (PowerShell) :
+
+```powershell
 cd backend
-# Dans .env : DATABASE_URL=<chaîne Neon ci-dessus>
-python -m app.scripts.seed
+$env:DATABASE_URL = "postgresql+psycopg://user:password@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require"
+.\.venv\Scripts\alembic.exe upgrade head
+.\.venv\Scripts\python.exe -m app.scripts.seed
 ```
 
-Le seeding crée les tables, importe le CSV des saisons et insère les comptes de démonstration.
-Sinon, les tables seront créées automatiquement au démarrage du backend (`create_all`) ; il restera
-à lancer le seed (étape 2.4) pour disposer des données de démo.
+> La variable d'environnement `DATABASE_URL` est prioritaire sur `backend/.env` : votre base SQLite
+> locale n'est pas modifiée. Utilisez la même URL dans Render à l'étape 2.
 
-## 2. Backend sur Render (Web Service gratuit)
+Vérification rapide dans le SQL Editor Neon : `select count(*) from products;` → **8** produits,
+`select count(*) from users;` → **3** comptes de démo.
 
-1. Poussez le dépôt sur GitHub puis, sur <https://render.com> : **New → Web Service**, connectez le
-   dépôt.
-2. Réglages :
-   - **Root Directory** : `backend`
-   - **Runtime** : Python 3.12+
-   - **Build Command** : `pip install -r requirements.txt`
-   - **Start Command** : `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-   - **Instance Type** : Free
-3. Variables d'environnement à définir dans **Environment** :
+---
+
+## 2. Backend sur Render
+
+### Option A — Blueprint (recommandé)
+
+1. Render Dashboard → **New → Blueprint** → sélectionnez le dépôt `FellahDZ`.
+2. Render lit `render.yaml` à la racine et demande les variables `sync: false` :
+   - `DATABASE_URL` → chaîne Neon `postgresql+psycopg://...?sslmode=require`
+   - `CORS_ORIGINS` → `http://localhost:5173` pour l'instant (à remplacer à l'étape 3)
+   - `SECRET_KEY` est généré automatiquement par Render.
+3. Déployez.
+
+### Option B — Web Service manuel
+
+Render Dashboard → **New → Web Service** → connectez le dépôt, puis :
+
+| Réglage | Valeur |
+| --- | --- |
+| **Root Directory** | `backend` |
+| **Runtime** | Python |
+| **Build Command** | `pip install -r requirements.txt` |
+| **Start Command** | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| **Instance Type** | Free |
+| **Health Check Path** | `/health` |
+
+Variables d'environnement :
 
 | Variable | Valeur |
 | --- | --- |
-| `DATABASE_URL` | chaîne de connexion Neon (`postgresql+psycopg://...?sslmode=require`) |
-| `SECRET_KEY` | longue chaîne aléatoire (≥ 32 caractères), ex. `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` (ou `60`) |
-| `CORS_ORIGINS` | `https://<votre-frontend>.vercel.app,http://localhost:5173` |
-| `SEASONS_CSV_PATH` | `data/saisons_algerie.csv` |
+| `DATABASE_URL` | chaîne Neon `postgresql+psycopg://...?sslmode=require` |
+| `SECRET_KEY` | chaîne aléatoire ≥ 32 caractères (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` |
+| `CORS_ORIGINS` | `http://localhost:5173` puis l'URL Vercel (étape 3) |
+| `ENVIRONMENT` | `production` |
 
-4. Déployez. Notez l'URL publique : `https://<service>.onrender.com`.
-   - Vérifiez `GET https://<service>.onrender.com/health` → `{"status":"ok",...}`.
-   - Swagger : `https://<service>.onrender.com/docs`.
-5. (Re)lancer le seed si nécessaire : dans Render, ouvrez un **Shell** et exécutez
-   `python -m app.scripts.seed` (ou `--reset` pour repartir de zéro). Sur le plan gratuit, le shell
-   peut être indisponible selon la période : alternative = lancer le seed depuis votre poste avec
-   la `DATABASE_URL` Neon.
+Notez l'URL publique du service, par exemple `https://panierlocal-api.onrender.com`.
 
-## 3. Frontend sur Vercel (recommandé) ou Cloudflare Pages
+Vérifications :
 
-### Vercel
+- `GET https://<backend>.onrender.com/health` → `{"status":"ok","service":"PanierLocal API"}`
+- `https://<backend>.onrender.com/docs` → Swagger accessible
+- `GET https://<backend>.onrender.com/api/products` → 8 produits
+
+> **Offre gratuite Render** : le service s'endort après inactivité ; le premier appel peut prendre
+> 30–60 s. La bannière « démarrage » du frontend (après 2,5 s) couvre ce délai.
+
+---
+
+## 3. Frontend sur Vercel
 
 1. <https://vercel.com> → **Add New → Project** → importez le dépôt GitHub.
 2. Réglages :
-   - **Root Directory** : `frontend`
+   - **Root Directory** : `frontend` (obligatoire)
    - **Framework Preset** : Vite
    - **Build Command** : `npm run build`
    - **Output Directory** : `dist`
-3. Variable d'environnement : `VITE_API_URL = https://<service>.onrender.com` (sans slash final).
-4. Déployez. Le fichier `frontend/vercel.json` réécrit toutes les routes vers `index.html` pour
-   que `/panier`, `/commandes`, `/producteur` fonctionnent au rafraîchissement.
-5. **Mettez à jour `CORS_ORIGINS` sur Render** avec l'URL Vercel obtenue, puis redéployez le
-   backend.
+3. Variable d'environnement (**Production**) :
+   `VITE_API_URL = https://<backend>.onrender.com` (sans slash final).
+4. Déployez. Vercel vous donne une URL du type `https://<projet>.vercel.app`.
+   Le fichier `frontend/vercel.json` réécrit toutes les routes vers `index.html` pour que
+   `/login`, `/register` et `/producteur` fonctionnent au rafraîchissement.
+5. Retournez sur Render → Variables → mettez à jour :
+   `CORS_ORIGINS = https://<projet>.vercel.app` (ajoutez éventuellement `,http://localhost:5173`).
+   Le backend redéploie automatiquement.
 
-### Cloudflare Pages
-
-1. <https://pages.cloudflare.com> → **Create a project** → connectez le dépôt.
-2. **Build command** : `npm run build` · **Build output directory** : `dist` ·
-   **Root directory** : `frontend`.
-3. Variable d'environnement : `VITE_API_URL = https://<service>.onrender.com`.
-4. Le fichier `frontend/public/_redirects` (`/* /index.html 200`) gère les routes SPA.
+---
 
 ## 4. Vérifications post-déploiement
 
-- [ ] `GET /health` du backend répond `200` (premier appel : patienter ~30 s si cold start).
-- [ ] Le frontend affiche le catalogue et les badges « De saison » / « Anti-gaspi -40 % ».
-- [ ] Connexion client démo → ajout de produits de 2 producteurs → validation → 1 commande et
-      2 sous-commandes visibles dans `/commandes`.
-- [ ] Connexion producteur démo → `/producteur` → accepter / faire évoluer une sous-commande.
-- [ ] Le pipeline GitHub Actions est vert et le badge du README s'affiche.
+- [ ] `GET https://<backend>.onrender.com/health` répond `200` (premier appel : patienter si cold start).
+- [ ] Swagger `https://<backend>.onrender.com/docs` accessible.
+- [ ] `GET https://<backend>.onrender.com/api/products` renvoie les 8 produits actifs.
+- [ ] Le frontend charge le catalogue ; la bannière cold-start s'affiche puis disparaît.
+- [ ] Connexion client `client@panierlocal.dz` / `Client123!` → catalogue visible.
+- [ ] Connexion producteur `producteur@panierlocal.dz` / `Prod123!` → `/producteur` liste ses produits.
+- [ ] Création d'un produit côté producteur → visible côté client après rechargement.
+- [ ] Rafraîchir `/producteur` ou `/login` ne renvoie pas de 404 (réécritures SPA OK).
+- [ ] Aucune erreur CORS dans la console du navigateur.
+- [ ] CI GitHub Actions verte ; aucun secret dans le dépôt.
 
-## 5. Checklist des variables d'environnement
+---
+
+## 5. Récapitulatif des variables d'environnement
 
 | Où | Variable | Exemple |
 | --- | --- | --- |
-| Backend (Render) | `DATABASE_URL` | `postgresql+psycopg://u:p@host/db?sslmode=require` |
-| Backend (Render) | `SECRET_KEY` | chaîne aléatoire ≥ 32 caractères |
-| Backend (Render) | `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` |
-| Backend (Render) | `CORS_ORIGINS` | `https://mon-front.vercel.app,http://localhost:5173` |
-| Backend (Render) | `SEASONS_CSV_PATH` | `data/saisons_algerie.csv` |
-| Frontend (Vercel/CF) | `VITE_API_URL` | `https://mon-backend.onrender.com` |
+| Render | `DATABASE_URL` | `postgresql+psycopg://u:p@host/neondb?sslmode=require` |
+| Render | `SECRET_KEY` | chaîne aléatoire ≥ 32 octets |
+| Render | `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` |
+| Render | `CORS_ORIGINS` | `https://mon-front.vercel.app,http://localhost:5173` |
+| Render | `ENVIRONMENT` | `production` |
+| Vercel | `VITE_API_URL` | `https://mon-backend.onrender.com` |
+
+---
 
 ## 6. CI/CD
 
-Le fichier `.github/workflows/ci.yml` exécute à chaque push/PR sur `main` :
+`.github/workflows/ci.yml` s'exécute à chaque push/PR vers `main` :
 
-- Backend : installation des dépendances, `ruff check`, `black --check`, `pytest` (unitaires +
-  intégration) ;
-- Frontend : `npm ci`, `npm run lint`, `npm run format:check`, `npm run build`.
+- **Backend** : `ruff check`, `black --check`, `pytest` (47 tests).
+- **Frontend** : `npm ci`, `npm run lint`, `npm run format:check`, `npm run build`.
 
-Vercel et Render redéploient automatiquement sur push `main` une fois le dépôt connecté.
+Une fois le dépôt connecté, Render et Vercel redéploient automatiquement sur push `main`.
+
+---
+
+## 7. Dépannage
+
+| Symptôme | Cause probable | Solution |
+| --- | --- | --- |
+| `ModuleNotFoundError: psycopg` | Dépendance absente | `requirements.txt` contient `psycopg[binary]` ; vérifier **Root Directory = `backend`** |
+| Erreur de connexion SQLAlchemy | Schéma d'URL ou SSL | Utiliser `postgresql+psycopg://...?...sslmode=require` ; encoder les caractères spéciaux du mot de passe |
+| `relation "users" does not exist` / 500 à la connexion | Migrations non exécutées sur Neon | Refaire l'étape 1.4 (`alembic upgrade head` puis seed) |
+| Erreur CORS dans le navigateur | Origine absente ou différente | `CORS_ORIGINS` = origine exacte `https://...` sans slash final, puis redéployer Render |
+| 404 au rafraîchissement d'une route (`/producteur`) | Réécritures SPA absentes | Vérifier que `frontend/vercel.json` est bien dans le dépôt et **Root Directory = `frontend`** |
+| Premier appel très lent (30–60 s) | Cold start de l'offre gratuite Render | Normal ; la bannière frontend attend `/health` |
+| Login OK en local mais 401 en ligne | `SECRET_KEY` différente entre redéploiements ou token expiré | Reconnectez-vous ; ne pas changer `SECRET_KEY` sans prévenir |
