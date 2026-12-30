@@ -10,12 +10,11 @@
 
 | Membre | Rôle | Périmètre |
 | --- | --- | --- |
-| **[Nom du membre A]** | Backend + DevOps | `backend/` : FastAPI, SQLAlchemy, auth JWT/bcrypt, catalogue, migrations, seed, tests, CI |
-| **[Nom du membre B]** | Frontend | `frontend/` : React + Vite + Tailwind + Zustand, pages, états de chargement/erreur |
+| **Yanis Hassaini** | Backend + DevOps | `backend/` : FastAPI, SQLAlchemy, auth JWT/bcrypt, catalogue, migrations, seed, tests, CI |
+| **Ameur Yacine** | Frontend | `frontend/` : React + Vite + Tailwind + Zustand, pages, états de chargement/erreur |
 | **Ensemble** | UML & documentation | 6 diagrammes UML (`uml/`), README, contrat d'API, revues de PR |
 
-> À compléter avant la remise : noms des membres ci-dessus et **lien du tableau Kanban public**
-> (`[lien Kanban à ajouter]`).
+**Kanban :** [PanierLocal (FellahDZ) — GitHub Project](https://github.com/users/yaniis26hsn/projects/1)
 
 ---
 
