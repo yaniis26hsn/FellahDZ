@@ -1,4 +1,6 @@
-import { CATEGORY_LABELS, formatQuantity, formatUnitPrice } from '../lib/format'
+import { CATEGORY_LABELS, formatPrice, formatQuantity, formatUnitPrice } from '../lib/format'
+
+const BADGE_CLASS = 'rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset'
 
 const CATEGORY_STYLES = {
   fruits: 'bg-orange-50 text-orange-800 ring-orange-200',
@@ -11,6 +13,9 @@ export default function ProductCard({ product }) {
   const categoryStyle =
     CATEGORY_STYLES[product.category] || 'bg-stone-100 text-stone-700 ring-stone-200'
   const producerLabel = product.farm_name || product.producer_name
+  // Les deux champs viennent de l'API : sans eux, on garde le prix normal.
+  const hasDiscount = product.discount_percent > 0 && product.final_unit_price != null
+  const displayPrice = hasDiscount ? product.final_unit_price : product.price_per_unit
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
@@ -22,14 +27,17 @@ export default function ProductCard({ product }) {
         </span>
         <div className="flex flex-wrap justify-end gap-1.5">
           {product.is_fresh && (
-            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
+            <span className={`${BADGE_CLASS} bg-white text-emerald-700 ring-emerald-200`}>
               Frais
             </span>
           )}
-          {outOfStock && (
-            <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-200">
-              Rupture
+          {hasDiscount && (
+            <span className={`${BADGE_CLASS} bg-amber-100 text-amber-900 ring-amber-300`}>
+              Anti-gaspi −{product.discount_percent} %
             </span>
+          )}
+          {outOfStock && (
+            <span className={`${BADGE_CLASS} bg-red-50 text-red-700 ring-red-200`}>Rupture</span>
           )}
         </div>
       </div>
@@ -40,10 +48,16 @@ export default function ProductCard({ product }) {
           {product.description || 'Aucune description fournie.'}
         </p>
 
-        <div className="mt-4 flex items-baseline justify-between gap-3">
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-2">
           <p className="text-lg font-bold text-emerald-800">
-            {formatUnitPrice(product.price_per_unit, product.unit_type)}
+            {formatUnitPrice(displayPrice, product.unit_type)}
           </p>
+          {hasDiscount && (
+            <p className="text-sm text-stone-500">
+              <span className="sr-only">Ancien prix : </span>
+              <del>{formatPrice(product.price_per_unit)}</del>
+            </p>
+          )}
         </div>
         <p className={`mt-1 text-xs ${outOfStock ? 'font-medium text-red-700' : 'text-stone-500'}`}>
           Stock : {formatQuantity(product.stock, product.unit_type)}
