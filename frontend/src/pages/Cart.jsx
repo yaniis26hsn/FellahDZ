@@ -63,7 +63,7 @@ export default function Cart() {
   const navigate = useNavigate()
 
   function handleOrder() {
-    if (!user) return navigate('/login')
+    if (!user) return navigate('/login', { state: { from: '/panier' } })
     checkout(items, user.id)
     clear()
     navigate('/commandes')
