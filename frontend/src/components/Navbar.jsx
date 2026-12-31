@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { ROLE_LABELS } from '../lib/format'
 import { useAuthStore } from '../store/auth'
+import { useCartStore } from '../store/cart'
 
 function navLinkClass({ isActive }) {
   return `rounded-lg px-3 py-2 text-sm font-medium transition ${
@@ -15,6 +16,7 @@ export default function Navbar() {
   const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
   const navigate = useNavigate()
+  const cartCount = useCartStore((state) => state.items.length)
   const isAuthenticated = Boolean(token && user)
 
   function handleLogout() {
@@ -45,6 +47,12 @@ export default function Navbar() {
           <NavLink to="/" end className={navLinkClass}>
             Catalogue
           </NavLink>
+
+          {user?.role !== 'producteur' && (
+            <NavLink to="/panier" className={navLinkClass}>
+              Panier{cartCount > 0 && ` (${cartCount})`}
+            </NavLink>
+          )}
 
           {isAuthenticated && user.role === 'producteur' && (
             <NavLink to="/producteur" className={navLinkClass}>
