@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { formatPrice, formatQuantity, formatUnitPrice } from '../lib/format'
+import { useAuthStore } from '../store/auth'
+import { useOrderStore } from '../store/orders'
 import { priceOf, stepFor, totalOf, useCartStore } from '../store/cart'
 
 const ROUND_BUTTON =
@@ -56,6 +58,16 @@ function CartLine({ item: { product, quantity } }) {
 export default function Cart() {
   const items = useCartStore((state) => state.items)
   const clear = useCartStore((state) => state.clear)
+  const user = useAuthStore((state) => state.user)
+  const checkout = useOrderStore((state) => state.checkout)
+  const navigate = useNavigate()
+
+  function handleOrder() {
+    if (!user) return navigate('/login')
+    checkout(items, user.id)
+    clear()
+    navigate('/commandes')
+  }
 
   if (items.length === 0) {
     return (
@@ -104,9 +116,15 @@ export default function Cart() {
         </button>
         <p className="text-lg font-bold">Total : {formatPrice(totalOf(items))}</p>
       </div>
-      <p className="mt-2 text-right text-xs text-stone-500">
-        La validation de commande arrive bientôt.
-      </p>
+      <div className="mt-3 text-right">
+        <button
+          type="button"
+          onClick={handleOrder}
+          className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+        >
+          {user ? 'Commander (démo)' : 'Se connecter pour commander'}
+        </button>
+      </div>
     </div>
   )
 }

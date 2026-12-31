@@ -7,6 +7,7 @@ import Cart from './pages/Cart'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
+import Orders from './pages/Orders'
 import ProducerDashboard from './pages/ProducerDashboard'
 import Register from './pages/Register'
 import { useAuthStore } from './store/auth'
@@ -88,6 +89,14 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="/panier" element={<Cart />} />
+          <Route
+            path="/commandes"
+            element={
+              <ProtectedRoute allowedRoles={['client', 'producteur']}>
+                <Orders />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route
