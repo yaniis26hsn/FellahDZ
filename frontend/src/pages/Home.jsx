@@ -301,6 +301,11 @@ export default function Home() {
                 {products.map((product) => (
                   <div key={product.id} className="flex flex-col gap-2">
                     <ProductCard product={product} />
+                    {product.is_seasonal && (
+                      <span className="text-xs font-semibold text-emerald-700">
+                        🌿 Produit de saison
+                      </span>
+                    )}
                     <AddToCartButton product={product} />
                   </div>
                 ))}

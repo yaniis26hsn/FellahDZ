@@ -54,6 +54,12 @@ export default function Navbar() {
             </NavLink>
           )}
 
+          {isAuthenticated && (
+            <NavLink to="/commandes" className={navLinkClass}>
+              Commandes
+            </NavLink>
+          )}
+
           {isAuthenticated && user.role === 'producteur' && (
             <NavLink to="/producteur" className={navLinkClass}>
               Espace producteur
