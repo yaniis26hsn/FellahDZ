@@ -19,6 +19,13 @@ const EMPTY_FORM = {
   waste_threshold: '0',
 }
 
+// The API stores naive UTC; the datetime-local input works in local time.
+function toLocalInput(value) {
+  if (!value) return ''
+  const date = new Date(`${value.slice(0, 19)}Z`)
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
 function productToForm(product) {
   return {
     name: product.name,
@@ -28,14 +35,13 @@ function productToForm(product) {
     price_per_unit: product.price_per_unit,
     stock: product.stock,
     is_fresh: Boolean(product.is_fresh),
-    harvest_date: product.harvest_date ? product.harvest_date.slice(0, 16) : '',
+    harvest_date: toLocalInput(product.harvest_date),
     waste_threshold: product.waste_threshold ?? '0',
   }
 }
 
 function toHarvestIso(value) {
-  if (!value) return null
-  return value.length === 16 ? `${value}:00` : value
+  return value ? new Date(value).toISOString() : null
 }
 
 function buildPayload(form) {
