@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import AddToCartButton from '../components/AddToCartButton'
 import Alert from '../components/Alert'
 import ProductCard from '../components/ProductCard'
 import Spinner from '../components/Spinner'
@@ -298,7 +299,10 @@ export default function Home() {
             <>
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                  <div key={product.id} className="flex flex-col gap-2">
+                    <ProductCard product={product} />
+                    <AddToCartButton product={product} />
+                  </div>
                 ))}
               </div>
 
