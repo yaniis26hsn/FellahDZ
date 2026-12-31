@@ -43,7 +43,7 @@ export default function Navbar() {
           PanierLocal
         </Link>
 
-        <div className="flex flex-1 flex-wrap items-center justify-end gap-1 sm:gap-2">
+        <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:flex-1 sm:justify-end sm:gap-2">
           <NavLink to="/" end className={navLinkClass}>
             Catalogue
           </NavLink>
