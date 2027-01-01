@@ -1,3 +1,4 @@
+import Icon from '../components/Icon'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Alert from '../components/Alert'
@@ -104,9 +105,7 @@ export default function Cart() {
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <p className="text-4xl" aria-hidden="true">
-          🧺
-        </p>
+        <Icon name="panier" className="mx-auto h-12 w-12 text-emerald-600" />
         <h1 className="mt-3 text-xl font-bold text-stone-900">Votre panier est vide</h1>
         <Link
           to="/"

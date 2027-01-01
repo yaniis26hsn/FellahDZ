@@ -1,11 +1,12 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { ROLE_LABELS } from '../lib/format'
+import Icon from './Icon'
 import ThemeToggle from './ThemeToggle'
 import { useAuthStore } from '../store/auth'
 import { useCartStore } from '../store/cart'
 
 function navLinkClass({ isActive }) {
-  return `rounded-lg px-3 py-2 text-sm font-medium transition ${
+  return `rounded-lg px-2 py-2 text-sm font-medium sm:px-3 transition ${
     isActive
       ? 'bg-emerald-50 text-emerald-800'
       : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
@@ -39,12 +40,12 @@ export default function Navbar() {
             aria-hidden="true"
             className="grid h-8 w-8 place-items-center rounded-full bg-emerald-600 text-base text-white shadow-sm"
           >
-            🧺
+            <Icon name="panier" className="h-5 w-5" />
           </span>
           PanierLocal
         </Link>
 
-        <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:flex-1 sm:justify-end sm:gap-2">
+        <div className="flex w-full flex-wrap items-center gap-0.5 sm:w-auto sm:flex-1 sm:justify-end sm:gap-2">
           <NavLink to="/" end className={navLinkClass}>
             Catalogue
           </NavLink>
@@ -52,7 +53,12 @@ export default function Navbar() {
           <ThemeToggle />
           {user?.role !== 'producteur' && (
             <NavLink to="/panier" className={navLinkClass}>
-              Panier{cartCount > 0 && ` (${cartCount})`}
+              Panier
+              {cartCount > 0 && (
+                <span className="ml-1.5 rounded-full bg-emerald-600 px-1.5 py-0.5 text-xs text-white">
+                  {cartCount}
+                </span>
+              )}
             </NavLink>
           )}
 
@@ -81,7 +87,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
+                className="rounded-lg px-2 py-2 text-sm font-medium sm:px-3 text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
               >
                 Déconnexion
               </button>
