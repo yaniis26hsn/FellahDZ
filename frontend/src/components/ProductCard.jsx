@@ -74,7 +74,7 @@ export default function ProductCard({ product }) {
         </p>
 
         <div className="mt-4 flex items-center gap-2 border-t border-stone-100 pt-3 text-xs text-stone-600">
-          <span aria-hidden="true">🌱</span>
+          <Icon name="legumes" className="h-4 w-4 shrink-0 text-emerald-600" />
           <span className="min-w-0">
             <span className="block truncate font-medium text-stone-800">{producerLabel}</span>
             {product.farm_name && (

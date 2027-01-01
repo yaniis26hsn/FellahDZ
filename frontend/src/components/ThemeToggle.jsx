@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from './Icon'
 
 export default function ThemeToggle() {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
@@ -16,7 +17,7 @@ export default function ThemeToggle() {
       className="rounded-lg px-3 py-2 text-sm hover:bg-stone-100"
       aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}
     >
-      {dark ? '☀️' : '🌙'}
+      <Icon name={dark ? 'soleil' : 'lune'} className="h-5 w-5" />
     </button>
   )
 }

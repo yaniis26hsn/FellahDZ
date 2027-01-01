@@ -108,3 +108,46 @@ html.dark .text-emerald-700 {
 html.dark .text-red-700 {
   color: #fca5a5;
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+main > * {
+  animation: fade-in 0.3s ease-out;
+}
+
+article > div:first-child svg {
+  transition: transform 0.3s ease;
+}
+
+article:hover > div:first-child svg {
+  transform: scale(1.12) rotate(-6deg);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  main > *,
+  article > div:first-child svg {
+    animation: none;
+    transition: none;
+  }
+}

@@ -122,7 +122,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-200">
-              <span aria-hidden="true">🌱</span> Circuit court · Producteurs algériens
+              <Icon name="legumes" className="h-4 w-4" /> Circuit court · Producteurs algériens
             </p>
             <h1 className="mt-4 max-w-2xl text-3xl font-extrabold tracking-tight text-stone-900 sm:text-4xl lg:text-5xl">
               Le bon produit, <span className="text-emerald-700">directement du producteur</span>.
@@ -275,9 +275,7 @@ export default function Home() {
             </Alert>
           ) : products.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-14 text-center">
-              <p className="text-4xl" aria-hidden="true">
-                🧺
-              </p>
+              <Icon name="panier" className="mx-auto h-12 w-12 text-emerald-600" />
               <h3 className="mt-3 text-lg font-semibold text-stone-900">
                 {hasFilters
                   ? 'Aucun produit ne correspond à votre recherche'
