@@ -66,7 +66,11 @@ export default function Orders() {
                   <button
                     key={status}
                     type="button"
-                    onClick={() => move(order.id, status)}
+                    onClick={() => {
+                      if (status !== 'refusee' || window.confirm('Refuser cette commande ?')) {
+                        move(order.id, status)
+                      }
+                    }}
                     className="rounded-lg border border-emerald-600 px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
                   >
                     {ACTIONS[status]}

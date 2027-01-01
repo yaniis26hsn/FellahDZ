@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { ROLE_LABELS } from '../lib/format'
+import ThemeToggle from './ThemeToggle'
 import { useAuthStore } from '../store/auth'
 import { useCartStore } from '../store/cart'
 
@@ -48,6 +49,7 @@ export default function Navbar() {
             Catalogue
           </NavLink>
 
+          <ThemeToggle />
           {user?.role !== 'producteur' && (
             <NavLink to="/panier" className={navLinkClass}>
               Panier{cartCount > 0 && ` (${cartCount})`}

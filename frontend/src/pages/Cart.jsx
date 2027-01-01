@@ -111,7 +111,11 @@ export default function Cart() {
         </section>
       ))}
       <div className="mt-6 flex items-center justify-between">
-        <button type="button" onClick={clear} className="text-sm text-stone-600 hover:underline">
+        <button
+          type="button"
+          onClick={() => window.confirm('Vider tout le panier ?') && clear()}
+          className="text-sm text-stone-600 hover:underline"
+        >
           Vider le panier
         </button>
         <p className="text-lg font-bold">Total : {formatPrice(totalOf(items))}</p>
