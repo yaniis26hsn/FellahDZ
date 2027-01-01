@@ -1,6 +1,13 @@
+import Icon from './Icon'
 import { CATEGORY_LABELS, formatPrice, formatQuantity, formatUnitPrice } from '../lib/format'
 
 const BADGE_CLASS = 'rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset'
+
+const BAND_STYLES = {
+  fruits: 'from-orange-200 to-amber-100 text-orange-800',
+  legumes: 'from-emerald-200 to-emerald-50 text-emerald-800',
+  autres: 'from-amber-200 to-orange-50 text-amber-800',
+}
 
 const CATEGORY_STYLES = {
   fruits: 'bg-orange-50 text-orange-800 ring-orange-200',
@@ -19,7 +26,10 @@ export default function ProductCard({ product }) {
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
-      <div className="flex items-start justify-between gap-2 border-b border-stone-100 bg-gradient-to-br from-emerald-50 via-white to-amber-50 px-4 py-3">
+      <div
+        className={`relative flex h-28 items-start justify-between gap-2 bg-gradient-to-br px-4 py-3 ${BAND_STYLES[product.category] || BAND_STYLES.autres}`}
+      >
+        <Icon name={product.category} className="absolute right-4 bottom-2 h-16 w-16 opacity-40" />
         <span
           className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${categoryStyle}`}
         >

@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&display=swap');
 @import 'tailwindcss';
 
 :root {
@@ -24,4 +25,86 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+h1,
+h2 {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.hero {
+  background:
+    radial-gradient(circle at 90% 10%, rgb(234 136 90 / 0.22), transparent 45%),
+    linear-gradient(135deg, rgb(16 185 129 / 0.16), rgb(245 208 140 / 0.2));
+}
+
+.toast {
+  animation: rise 0.25s ease-out;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+html.dark {
+  color-scheme: dark;
+  --color-stone-50: #141a17;
+  --color-stone-100: #232b27;
+  --color-stone-200: #2f3934;
+  --color-stone-300: #45514b;
+  --color-stone-400: #7d8a83;
+  --color-stone-500: #9ca8a2;
+  --color-stone-600: #b9c3be;
+  --color-stone-700: #d3dbd7;
+  --color-stone-800: #e7ecea;
+  --color-stone-900: #f5f7f6;
+  --color-emerald-50: #10291f;
+  --color-emerald-100: #153a2b;
+  --color-emerald-200: #1f5540;
+  --color-emerald-800: #6ee7b7;
+  --color-amber-50: #2b2412;
+  --color-amber-100: #3d3114;
+  --color-amber-200: #5c4718;
+  --color-amber-300: #7a5c1a;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fde68a;
+  --color-orange-50: #31200f;
+  --color-orange-200: #6b3d17;
+  --color-orange-800: #fdba74;
+  --color-red-50: #35191a;
+  --color-red-200: #6f2b2b;
+  --color-red-800: #fca5a5;
+  --color-sky-50: #10263a;
+  --color-sky-200: #1e4a6e;
+  --color-sky-800: #7dd3fc;
+}
+
+html.dark body {
+  background-color: #101512;
+  color: #e7ecea;
+}
+
+html.dark [class*='bg-white'] {
+  background-color: #1a211d;
+}
+
+html.dark [class*='via-white'] {
+  --tw-gradient-via: #1a211d;
+}
+
+html.dark .text-emerald-700 {
+  color: #6ee7b7;
+}
+
+html.dark .text-red-700 {
+  color: #fca5a5;
 }

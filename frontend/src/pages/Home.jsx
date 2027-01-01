@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AddToCartButton from '../components/AddToCartButton'
+import Icon from '../components/Icon'
 import Alert from '../components/Alert'
 import ProductCard from '../components/ProductCard'
 import Spinner from '../components/Spinner'
@@ -15,17 +16,17 @@ const INPUT_CLASS =
 
 const HERO_POINTS = [
   {
-    icon: '🌾',
+    icon: 'legumes',
     title: 'Des producteurs locaux',
     description: 'Des fermes et exploitations de proximité, réunies au même endroit.',
   },
   {
-    icon: '💰',
+    icon: 'prix',
     title: 'Le prix du producteur',
     description: 'Chaque produit est affiché au prix fixé par celui qui le cultive.',
   },
   {
-    icon: '🧺',
+    icon: 'panier',
     title: 'Un panier, plusieurs fermes',
     description: 'Composez un seul panier et laissez-le se répartir par producteur.',
   },
@@ -118,8 +119,8 @@ export default function Home() {
 
   return (
     <>
-      <section className="border-b border-stone-200 bg-gradient-to-br from-emerald-50 via-stone-50 to-amber-50">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+      <section className="border-b border-stone-200 hero">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-200">
               <span aria-hidden="true">🌱</span> Circuit court · Producteurs algériens
@@ -164,7 +165,7 @@ export default function Home() {
                   className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-lg"
                   aria-hidden="true"
                 >
-                  {point.icon}
+                  <Icon name={point.icon} />
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-stone-900">{point.title}</p>

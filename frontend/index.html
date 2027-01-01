@@ -12,6 +12,11 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%BA%3C/text%3E%3C/svg%3E"
     />
     <title>PanierLocal — Le marché des producteurs locaux</title>
+    <script>
+      const theme = localStorage.getItem('theme')
+      const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches
+      if (theme ? theme === 'dark' : prefersDark) document.documentElement.classList.add('dark')
+    </script>
   </head>
   <body>
     <div id="root"></div>
