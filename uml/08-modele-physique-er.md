@@ -2,9 +2,10 @@
 
 Schéma relationnel exact créé par la migration Alembic `0001_initial`
 (`backend/alembic/versions/0001_initial.py`) : tables `users` et `products`, contraintes,
-index et clés étrangères. Les tables cibles des jours 6–10 (`carts`, `orders`, `sub_orders`,
-`sub_order_items`, `seasonal_calendar`) sont décrites dans
-[`02-classes.md`](02-classes.md) et seront ajoutées par des migrations ultérieures.
+index et clés étrangères. Les tables du Sprint 1 (`carts`, `cart_items`, `orders`, `sub_orders`,
+`sub_order_items`, `seasonal_calendar`) sont ajoutées par la migration
+`0002_cart_orders_seasonality` (`backend/alembic/versions/0002_cart_orders_seasonality.py`) et
+décrites dans [`02-classes.md`](02-classes.md).
 
 ```mermaid
 erDiagram

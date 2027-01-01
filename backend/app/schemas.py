@@ -1,7 +1,7 @@
 """Pydantic v2 request/response schemas (validation + JSON serialization)."""
 
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -14,10 +14,11 @@ from pydantic import (
     model_validator,
 )
 
-from app.enums import Category, Role, UnitType
+from app.enums import Category, OrderStatus, Role, SubOrderStatus, UnitType
 
 PositiveMoney = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)]
 NonNegativeQuantity = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=3)]
+PositiveQuantity = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=3)]
 
 UNITE_INTEGER_MESSAGE = (
     "Pour un produit vendu à l'unité, le stock et le seuil anti-gaspi "
@@ -54,6 +55,26 @@ def _check_unite_integer_quantities(
     for value in (stock, waste_threshold):
         if value is not None and value != value.to_integral_value():
             raise ValueError(UNITE_INTEGER_MESSAGE)
+
+
+def validate_positive_quantity(value: object) -> object:
+    """Validate a cart/order quantity independently of the product unit type."""
+    if not isinstance(value, (int, float, str, Decimal)) or isinstance(value, bool):
+        return value
+    try:
+        decimal_value = value if isinstance(value, Decimal) else Decimal(str(value))
+    except (InvalidOperation, ValueError) as exc:
+        raise ValueError("La quantité doit être un nombre décimal valide.") from exc
+    if not decimal_value.is_finite():
+        raise ValueError("La quantité doit être un nombre fini.")
+    if decimal_value <= 0:
+        raise ValueError("La quantité doit être strictement positive.")
+    if decimal_value > Decimal("9999999.999"):
+        raise ValueError("La quantité est trop élevée.")
+    exponent = decimal_value.as_tuple().exponent
+    if isinstance(exponent, int) and exponent < -3:
+        raise ValueError("La quantité doit comporter au plus 3 décimales.")
+    return decimal_value
 
 
 # --------------------------------------------------------------------------- #
@@ -241,6 +262,10 @@ class ProductOut(BaseModel):
     category: Category
     unit_type: UnitType
     price_per_unit: Decimal
+    discount_percent: int = 0
+    final_unit_price: Decimal = Decimal("0.00")
+    is_anti_waste: bool = False
+    is_seasonal: bool = False
     stock: Decimal
     is_fresh: bool
     harvest_date: datetime | None
@@ -248,7 +273,7 @@ class ProductOut(BaseModel):
     is_active: bool
     created_at: datetime
 
-    @field_serializer("price_per_unit")
+    @field_serializer("price_per_unit", "final_unit_price")
     def _serialize_price(self, value: Decimal) -> str:
         return format(value.quantize(Decimal("0.01")), "f")
 
@@ -262,3 +287,153 @@ class ProductListOut(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+# --------------------------------------------------------------------------- #
+# Cart
+# --------------------------------------------------------------------------- #
+
+
+class CartItemCreate(BaseModel):
+    product_id: int = Field(ge=1)
+    quantity: PositiveQuantity
+
+    @field_validator("quantity", mode="before")
+    @classmethod
+    def _validate_quantity(cls, value: object) -> object:
+        return validate_positive_quantity(value)
+
+
+class CartItemUpdate(BaseModel):
+    quantity: PositiveQuantity
+
+    @field_validator("quantity", mode="before")
+    @classmethod
+    def _validate_quantity(cls, value: object) -> object:
+        return validate_positive_quantity(value)
+
+
+class CartItemOut(BaseModel):
+    id: int
+    product: ProductOut
+    quantity: Decimal
+    line_subtotal: Decimal
+    line_discount: Decimal
+    line_total: Decimal
+
+    @field_serializer("quantity")
+    def _serialize_quantity(self, value: Decimal) -> str:
+        return format(value.quantize(Decimal("0.001")), "f")
+
+    @field_serializer("line_subtotal", "line_discount", "line_total")
+    def _serialize_money(self, value: Decimal) -> str:
+        return format(value.quantize(Decimal("0.01")), "f")
+
+
+class CartOut(BaseModel):
+    id: int | None
+    items: list[CartItemOut]
+    item_count: int
+    subtotal: Decimal
+    total_discount: Decimal
+    total: Decimal
+
+    @field_serializer("subtotal", "total_discount", "total")
+    def _serialize_money(self, value: Decimal) -> str:
+        return format(value.quantize(Decimal("0.01")), "f")
+
+
+# --------------------------------------------------------------------------- #
+# Orders and sub-orders
+# --------------------------------------------------------------------------- #
+
+
+class SubOrderItemOut(BaseModel):
+    id: int
+    product_id: int | None
+    product_name: str
+    unit_type: UnitType
+    quantity: Decimal
+    unit_price: Decimal
+    discount_percent: int
+    final_unit_price: Decimal
+    line_total: Decimal
+
+    @field_serializer("quantity")
+    def _serialize_quantity(self, value: Decimal) -> str:
+        return format(value.quantize(Decimal("0.001")), "f")
+
+    @field_serializer("unit_price", "final_unit_price", "line_total")
+    def _serialize_money(self, value: Decimal) -> str:
+        return format(value.quantize(Decimal("0.01")), "f")
+
+
+class SubOrderOut(BaseModel):
+    id: int
+    order_id: int
+    order_reference: str
+    client_id: int
+    client_name: str
+    producer_id: int
+    producer_name: str
+    farm_name: str | None
+    status: SubOrderStatus
+    subtotal: Decimal
+    total_discount: Decimal
+    total: Decimal
+    created_at: datetime
+    updated_at: datetime
+    items: list[SubOrderItemOut]
+
+    @field_serializer("subtotal", "total_discount", "total")
+    def _serialize_money(self, value: Decimal) -> str:
+        return format(value.quantize(Decimal("0.01")), "f")
+
+
+class SubOrderListOut(BaseModel):
+    items: list[SubOrderOut]
+    total: int
+    limit: int
+    offset: int
+
+
+class SubOrderStatusUpdate(BaseModel):
+    status: SubOrderStatus
+
+
+class OrderOut(BaseModel):
+    id: int
+    reference: str
+    client_id: int
+    status: OrderStatus
+    total_amount: Decimal
+    total_discount: Decimal
+    created_at: datetime
+    sub_orders: list[SubOrderOut]
+
+    @field_serializer("total_amount", "total_discount")
+    def _serialize_money(self, value: Decimal) -> str:
+        return format(value.quantize(Decimal("0.01")), "f")
+
+
+class OrderListOut(BaseModel):
+    items: list[OrderOut]
+    total: int
+    limit: int
+    offset: int
+
+
+# --------------------------------------------------------------------------- #
+# Seasonality
+# --------------------------------------------------------------------------- #
+
+
+class SeasonalEntryOut(BaseModel):
+    normalized_name: str
+    display_name: str
+    months: list[int]
+
+
+class SeasonalListOut(BaseModel):
+    items: list[SeasonalEntryOut]
+    total: int

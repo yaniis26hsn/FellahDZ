@@ -1,4 +1,4 @@
-"""Idempotent seed script: demo accounts + 8 realistic products.
+"""Idempotent seed script: demo accounts, 8 realistic products and seasonality.
 
 Run from ``backend/`` after applying migrations:
 
@@ -23,6 +23,7 @@ from app.services.products import (
     validate_product_price,
     validate_product_quantities,
 )
+from app.services.seasonality import import_seasonality
 
 DEMO_PASSWORD_CLIENT = "Client123!"
 DEMO_PASSWORD_PRODUCER = "Prod123!"
@@ -235,10 +236,11 @@ def _seed_products(db: Session, users: dict[str, User]) -> tuple[int, int]:
 
 
 def seed_database(db: Session) -> dict[str, int]:
-    """Upsert demo users and products; safe to run repeatedly."""
+    """Upsert demo users, products and seasonal calendar; safe to run repeatedly."""
     try:
         users, users_created, users_updated = _seed_users(db)
         products_created, products_updated = _seed_products(db, users)
+        season_report = import_seasonality(db, commit=False)
         db.commit()
     except Exception:
         db.rollback()
@@ -248,6 +250,9 @@ def seed_database(db: Session) -> dict[str, int]:
         "users_updated": users_updated,
         "products_created": products_created,
         "products_updated": products_updated,
+        "seasons_created": season_report.entries_created,
+        "seasons_updated": season_report.entries_updated,
+        "seasons_unchanged": season_report.entries_unchanged,
     }
 
 
@@ -273,7 +278,9 @@ def main() -> int:
         f"{summary['users_created']} utilisateur(s) créé(s), "
         f"{summary['users_updated']} mis à jour ; "
         f"{summary['products_created']} produit(s) créé(s), "
-        f"{summary['products_updated']} mis à jour."
+        f"{summary['products_updated']} mis à jour ; "
+        f"{summary['seasons_created']} saison(s) créée(s), "
+        f"{summary['seasons_updated']} mise(s) à jour."
     )
     print("Comptes de démonstration :")
     print(f"  client@panierlocal.dz / {DEMO_PASSWORD_CLIENT}")

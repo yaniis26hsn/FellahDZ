@@ -3,21 +3,23 @@
 from sqlalchemy import func, select
 
 from app.enums import Role
-from app.models import Product, User
+from app.models import Product, SeasonalCalendar, User
 from app.scripts.seed import DEMO_PASSWORD_CLIENT, DEMO_PASSWORD_PRODUCER, seed_database
 
 
 def test_seed_is_idempotent_and_creates_demo_data(db_session):
     first = seed_database(db_session)
 
-    assert first == {
-        "users_created": 3,
-        "users_updated": 0,
-        "products_created": 8,
-        "products_updated": 0,
-    }
+    assert first["users_created"] == 3
+    assert first["users_updated"] == 0
+    assert first["products_created"] == 8
+    assert first["products_updated"] == 0
+    assert first["seasons_created"] > 0
+    assert first["seasons_updated"] == 0
     assert db_session.scalar(select(func.count(User.id))) == 3
     assert db_session.scalar(select(func.count(Product.id))) == 8
+    season_count = db_session.scalar(select(func.count(SeasonalCalendar.id)))
+    assert season_count == first["seasons_created"]
 
     second = seed_database(db_session)
 
@@ -25,8 +27,12 @@ def test_seed_is_idempotent_and_creates_demo_data(db_session):
     assert second["users_updated"] == 3
     assert second["products_created"] == 0
     assert second["products_updated"] == 8
+    assert second["seasons_created"] == 0
+    assert second["seasons_updated"] == 0
+    assert second["seasons_unchanged"] == season_count
     assert db_session.scalar(select(func.count(User.id))) == 3
     assert db_session.scalar(select(func.count(Product.id))) == 8
+    assert db_session.scalar(select(func.count(SeasonalCalendar.id))) == season_count
 
     producers = db_session.scalars(select(User).where(User.role == Role.PRODUCTEUR)).all()
     assert {producer.farm_name for producer in producers} == {

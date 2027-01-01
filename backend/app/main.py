@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import auth, health, products
+from app.routers import auth, cart, health, orders, products, seasonality, suborders
 from app.services.errors import DomainError
 
 logger = logging.getLogger("panierlocal.api")
@@ -15,9 +15,11 @@ logger = logging.getLogger("panierlocal.api")
 API_DESCRIPTION = """
 API REST de **PanierLocal** (DZ-Fellah Lite) — marketplace de circuit court.
 
-**Périmètre Semaine 1 :** authentification JWT (rôles `client` / `producteur`),
-catalogue public (recherche, catégorie, producteur) et gestion des produits du producteur.
-Les commandes, sous-commandes, la remise anti-gaspi et la saisonnalité arrivent aux jours 6–10.
+**Périmètre Sprint 1 :** authentification JWT (rôles `client` / `producteur`),
+catalogue public (recherche, catégorie, producteur, filtre de saison), gestion des produits du
+producteur, panier serveur, validation atomique du panier en 1 commande parente + N sous-commandes
+producteurs, machine à états des sous-commandes, remise anti-gaspi dynamique (-40 %) et calendrier
+de saisonnalité nettoyé.
 """
 
 
@@ -25,7 +27,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     application = FastAPI(
         title=settings.app_name,
-        version="0.1.0",
+        version="0.2.0",
         description=API_DESCRIPTION,
         docs_url="/docs",
         redoc_url="/redoc",
@@ -55,6 +57,10 @@ def create_app() -> FastAPI:
     application.include_router(health.router)
     application.include_router(auth.router)
     application.include_router(products.router)
+    application.include_router(seasonality.router)
+    application.include_router(cart.router)
+    application.include_router(orders.router)
+    application.include_router(suborders.router)
     return application
 
 

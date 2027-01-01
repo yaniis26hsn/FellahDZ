@@ -1,5 +1,6 @@
 """Product service: pure quantity/price rules, public catalog and ownership checks."""
 
+from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import func, or_, select
@@ -7,8 +8,10 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.enums import Category, UnitType
 from app.models import Product, User, utcnow
-from app.schemas import ProductCreate, ProductUpdate
+from app.schemas import ProductCreate, ProductOut, ProductUpdate
 from app.services.errors import BusinessValidationError, NotFoundError
+from app.services.pricing import Pricing, compute_pricing
+from app.services.seasonality import SeasonLookup, load_season_lookup
 
 MONEY_QUANTUM = Decimal("0.01")
 QUANTITY_QUANTUM = Decimal("0.001")
@@ -104,16 +107,65 @@ def _get_owned_product(db: Session, producer: User, product_id: int) -> Product:
     return product
 
 
+def _reference_time(now: datetime | None = None) -> datetime:
+    """Return a naive UTC reference time for pricing/seasonality calculations."""
+    current = now or utcnow()
+    if current.tzinfo is not None:
+        return current.astimezone(UTC).replace(tzinfo=None)
+    return current
+
+
+def build_product_out(
+    product: Product,
+    *,
+    now: datetime | None = None,
+    season_lookup: SeasonLookup | None = None,
+    pricing: Pricing | None = None,
+) -> ProductOut:
+    """Serialize a product with dynamically computed anti-waste and season fields."""
+    reference = _reference_time(now)
+    computed_pricing = pricing or compute_pricing(product, reference)
+    is_seasonal = (
+        season_lookup.is_in_season(product.name, reference.month)
+        if season_lookup is not None
+        else False
+    )
+    return ProductOut(
+        id=product.id,
+        producer_id=product.producer_id,
+        producer_name=product.producer_name,
+        farm_name=product.farm_name,
+        name=product.name,
+        description=product.description,
+        category=product.category,
+        unit_type=product.unit_type,
+        price_per_unit=computed_pricing.unit_price,
+        discount_percent=computed_pricing.discount_percent,
+        final_unit_price=computed_pricing.final_unit_price,
+        is_anti_waste=computed_pricing.is_anti_waste,
+        is_seasonal=is_seasonal,
+        stock=product.stock,
+        is_fresh=product.is_fresh,
+        harvest_date=product.harvest_date,
+        waste_threshold=product.waste_threshold,
+        is_active=product.is_active,
+        created_at=product.created_at,
+    )
+
+
 def list_public_products(
     db: Session,
     *,
     q: str | None = None,
     category: Category | None = None,
     producer_id: int | None = None,
+    season: bool = False,
+    now: datetime | None = None,
+    season_lookup: SeasonLookup | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[Product], int]:
-    """Active products for the public catalog, with search/category/producer filters."""
+    """Active products for the public catalog, with search/category/producer/season filters."""
     conditions = [Product.is_active.is_(True)]
     if category is not None:
         conditions.append(Product.category == category)
@@ -130,16 +182,27 @@ def list_public_products(
                 )
             )
 
-    total = db.scalar(select(func.count(Product.id)).where(*conditions)) or 0
     statement = (
         select(Product)
         .options(joinedload(Product.producer))
         .where(*conditions)
         .order_by(Product.created_at.desc(), Product.id.desc())
-        .limit(limit)
-        .offset(offset)
     )
-    items = list(db.scalars(statement).all())
+
+    if season:
+        # Season matching uses the shared NFKD normalization, so filtering is done
+        # in Python after loading the small seasonal calendar once (no N+1).
+        lookup = season_lookup or load_season_lookup(db)
+        month = _reference_time(now).month
+        matching = [
+            product
+            for product in db.scalars(statement).all()
+            if lookup.is_in_season(product.name, month)
+        ]
+        return matching[offset : offset + limit], len(matching)
+
+    total = db.scalar(select(func.count(Product.id)).where(*conditions)) or 0
+    items = list(db.scalars(statement.limit(limit).offset(offset)).all())
     return items, int(total)
 
 

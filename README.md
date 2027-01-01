@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/yaniis26hsn/FellahDZ/actions/workflows/ci.yml/badge.svg)](https://github.com/yaniis26hsn/FellahDZ/actions/workflows/ci.yml)
 
-**Projet 9 — Génie Logiciel 2026** · Équipe de 2 · Semaine 1 (jalon `v0.1`)
+**Projet 9 — Génie Logiciel 2026** · Équipe de 2 · Sprint 1 (backend complet, v0.2)
 
 | Membre | Rôle | Périmètre |
 | --- | --- | --- |
@@ -18,38 +18,61 @@
 
 ---
 
-## 1. État du projet — Semaine 1
+## 1. État du projet — Sprint 1
 
-### Disponible aujourd'hui (v0.1)
+### Backend disponible (v0.2)
 
 - **Authentification** : inscription (client ou producteur, `farm_name` obligatoire pour un
   producteur), connexion, profil `/me`, mot de passe hashé avec **bcrypt**, jeton **JWT HS256**
   avec expiration, rôles `client` / `producteur`.
 - **Catalogue public** : produits actifs, recherche plein texte (nom + description, insensible à la
-  casse), filtre catégorie, filtre producteur, pagination (`limit` / `offset`).
+  casse), filtres catégorie, producteur et **`season=true`** (produits de saison), pagination
+  (`limit` / `offset`).
 - **Espace producteur** : créer, modifier, désactiver (suppression logique) et réactiver ses
   propres produits ; contrôle de rôle (`403`) et de propriété (`404` pour un produit d'un autre
   producteur). Règle de typologie : un produit `unite` impose un stock et un seuil entiers, un
   produit `poids` accepte les décimaux (kg).
-- **Base de données** : migration Alembic initiale (`users`, `products`, index, contraintes),
-  seed idempotent (3 comptes + 8 produits réalistes).
-- **Frontend** : catalogue + recherche + filtre catégorie, connexion, inscription, tableau de bord
-  producteur (liste + formulaire création/édition + activation/désactivation), routes protégées,
-  spinners, messages d'erreur visibles, bannière d'attente au démarrage à froid (`GET /health`
-  au-delà de ~2,5 s), mise en page responsive.
-- **Qualité** : `ruff`, `black`, `pytest` (47 tests : unitaires + intégration), ESLint, Prettier,
+- **Panier serveur** (`/api/cart`) : un panier par client, ajout/fusion, modification et retrait
+  d'articles, typologie `unite` (entier) / `poids` (kg décimal), contrôle du stock et isolation
+  entre clients (`404` hors propriétaire).
+- **Checkout atomique** (`POST /api/orders`) : 1 commande parente + N sous-commandes (une par
+  producteur), verrouillage des produits (`SELECT ... FOR UPDATE` sur PostgreSQL), instantanés de
+  prix/remise dans `sub_order_items`, décrément du stock et vidage du panier dans une seule
+  transaction (rollback complet sur `422`/`409`).
+- **Sous-commandes** (`/api/suborders`) : liste filtrée par statut pour le producteur propriétaire
+  et machine à états `en_attente → acceptee → en_preparation → prete → livree` / `refusee`
+  (`409` sur transition interdite, `404` pour une sous-commande d'un autre producteur, `403` pour
+  un client). Statut de la commande parente dérivé dynamiquement.
+- **Anti-gaspi dynamique** : `is_fresh`, `harvest_date` > 48 h (strict) et `stock >
+  waste_threshold` (strict) → `-40 %` recalculé à chaque lecture (catalogue, panier) et au
+  checkout, jamais stocké sur `Product`.
+- **Saisonnalité** : CSV « sale » versionné (`backend/data/saisons_algerie.csv`), import/nettoyage
+  idempotent (NFKD, casse, accents, ponctuation, doublons fusionnés, mois en chiffres ou noms
+  français, rapport des lignes rejetées), endpoint `/api/seasonality`, champ `is_seasonal` et
+  filtre `season=true`.
+- **Base de données** : migrations Alembic `0001_initial` (`users`, `products`) et
+  `0002_cart_orders_seasonality` (`carts`, `cart_items`, `orders`, `sub_orders`,
+  `sub_order_items`, `seasonal_calendar`), seed idempotent (3 comptes, 8 produits réalistes,
+  saisons nettoyées).
+- **Qualité** : `ruff`, `black`, `pytest` (98 tests : unitaires + intégration), ESLint, Prettier,
   build Vite, CI GitHub Actions.
 
-### Planifié pour les jours 6–20 (pas encore implémenté)
+### Frontend actuel
+
+- Catalogue + recherche + filtre catégorie, connexion, inscription, tableau de bord producteur
+  (liste + formulaire création/édition + activation/désactivation), routes protégées, spinners,
+  messages d'erreur visibles, bannière d'attente au démarrage à froid (`GET /health` au-delà de
+  ~2,5 s), mise en page responsive.
+- Les écrans panier/commandes fonctionnent encore avec un stockage local de démonstration ; le
+  branchement sur les endpoints `/api/cart` et `/api/orders` est l'étape suivante côté frontend.
+
+### Planifié pour la suite (Sprint 2)
 
 | Fonctionnalité | Échéance indicative |
 | --- | --- |
-| Panier multi-producteurs et checkout atomique | Jours 6–7 |
-| 1 commande parente + N sous-commandes indépendantes, instantanés de prix | Jours 7–8 |
-| Machine à états des sous-commandes (`en_attente → acceptee → en_preparation → prete → livree` / `refusee`) | Jour 8 |
-| Remise anti-gaspi dynamique **-40 %** (frais, récolte > 48 h, stock > seuil) | Jour 9 |
-| Import et nettoyage du CSV de saisonnalité, badge « Produit de saison », filtre `season` | Jour 10 |
-| Déploiement gratuit (Neon/Supabase, Render, Vercel/Cloudflare Pages), ADR, rapports de sprint, slides | Jours 11–20 |
+| Branchement frontend panier/commandes sur l'API et écran producteur des sous-commandes | Sprint 2 |
+| Déploiement gratuit (Neon/Supabase, Render, Vercel/Cloudflare Pages), durcissement sécurité | Jours 11–15 |
+| Documentation finale, ADR, rapports de sprint, slides et soutenance | Jours 16–20 |
 
 Le détail de la semaine 1 est dans [`roadmap/week1.md`](roadmap/week1.md), le plan complet dans
 [`plan/PLAN_20_JOURS.md`](plan/PLAN_20_JOURS.md) et le cahier des charges dans `project/`.
@@ -64,15 +87,17 @@ backend/                     # Membre A — API FastAPI
     main.py                  # application, CORS, gestionnaires d'erreurs
     config.py                # pydantic-settings (DATABASE_URL, SECRET_KEY, ...)
     database.py              # moteur, session, Base, dépendance get_db
-    enums.py                 # Role, Category, UnitType
-    models.py                # User, Product, DecimalType portable
+    enums.py                 # Role, Category, UnitType, SubOrderStatus, OrderStatus
+    models.py                # User, Product, Cart, Order, SubOrder, SubOrderItem, SeasonalCalendar
     schemas.py               # validation Pydantic v2 (entrée/sortie)
     security.py              # bcrypt + JWT
     deps.py                  # get_current_user, require_role
-    routers/                 # health.py, auth.py, products.py
-    services/                # errors.py, auth.py, products.py (logique métier)
-    scripts/seed.py          # comptes + produits de démonstration (idempotent)
-  alembic/                   # migration initiale 0001_initial
+    routers/                 # health, auth, products, seasonality, cart, orders, suborders
+    services/                # errors, auth, products, pricing, quantity, cart, orders,
+                             # order_state, suborders, seasonality
+    scripts/                 # seed.py + import_seasons.py (idempotents)
+  data/                      # saisons_algerie.csv (CSV « sale » des saisons)
+  alembic/                   # migrations 0001_initial + 0002_cart_orders_seasonality
   tests/                     # test_unit_*.py + test_integration_*.py
   requirements.txt, requirements-dev.txt, pyproject.toml, alembic.ini, .env.example
 
@@ -116,6 +141,7 @@ Copy-Item .env.example .env
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 alembic upgrade head
 python -m app.scripts.seed
+python -m app.scripts.import_seasons   # optionnel : le seed importe déjà les saisons
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
@@ -150,16 +176,24 @@ npm run dev
 | Producteur | `producteur2@panierlocal.dz` | `Prod123!` | Jardins de la Mitidja |
 
 Le seed crée 8 produits (2 à l'unité, 6 au poids) répartis entre les deux producteurs et les trois
-catégories. Ces identifiants sont uniquement des données de démonstration.
+catégories, ainsi que le calendrier des saisons nettoyé. Les « Tomates de campagne » (récoltées
+depuis 72 h, stock au-dessus du seuil) illustrent la remise anti-gaspi `-40 %`. Ces identifiants
+sont uniquement des données de démonstration.
 
-### 3.4 Parcours de démonstration (Semaine 1)
+### 3.4 Parcours de démonstration (Sprint 1 — backend via Swagger `/docs` ou HTTP)
 
-1. Ouvrir `http://localhost:5173` → catalogue public chargé depuis l'API (recherche + catégorie).
-2. Se connecter avec le compte producteur → « Espace producteur » → créer un produit (essayer un
-   stock décimal `1.5` pour un produit « à l'unité » → erreur `422` affichée) → le produit apparaît
-   dans la liste.
-3. Se déconnecter, se connecter en client (ou rester anonyme) → le nouveau produit est visible dans
-   le catalogue après actualisation/recherche.
+1. `GET /api/products` → catalogue public (recherche, catégorie, producteur, `season=true`) ;
+   vérifier `discount_percent: 40` / `final_unit_price` sur les tomates et `is_seasonal` selon le
+   mois.
+2. Se connecter en client (`client@panierlocal.dz`) → `POST /api/cart/items` avec 1,5 kg de tomates
+   et 2 pots de miel d'un autre producteur.
+3. `POST /api/orders` → `201` avec 1 commande parente et 2 sous-commandes indépendantes ;
+   le stock est décrémenté et le panier vidé.
+4. Se connecter en producteur → `GET /api/suborders`, puis
+   `PATCH /api/suborders/{id}/status` pour accepter puis faire évoluer sa sous-commande ; une
+   transition interdite renvoie `409`.
+5. En client, `GET /api/orders/{id}` montre le statut parent dérivé (`en_attente` → `en_cours` →
+   `livree` / `refusee`).
 
 ---
 
@@ -174,17 +208,27 @@ Documentation interactive générée par FastAPI : `/docs` (Swagger) et `/redoc`
 | `POST` | `/api/auth/register` | — | — | Créer un compte, renvoie un JWT + le profil (`201`) |
 | `POST` | `/api/auth/login` | — | — | Connexion, renvoie un JWT + le profil (`200`) |
 | `GET` | `/api/auth/me` | Bearer | client / producteur | Profil courant |
-| `GET` | `/api/products` | — | — | Catalogue actif : `q`, `category`, `producer_id`, `limit`, `offset` |
+| `GET` | `/api/products` | — | — | Catalogue actif : `q`, `category`, `producer_id`, `season`, `limit`, `offset` |
 | `GET` | `/api/products/mine` | Bearer | producteur | Tous ses produits, y compris désactivés |
 | `GET` | `/api/products/{id}` | — | — | Détail d'un produit actif |
 | `POST` | `/api/products` | Bearer | producteur | Créer un produit (`201`) |
 | `PATCH` | `/api/products/{id}` | Bearer | producteur propriétaire | Modifier / réactiver (`is_active: true`) |
 | `DELETE` | `/api/products/{id}` | Bearer | producteur propriétaire | Désactivation logique (`204`) |
+| `GET` | `/api/seasonality` | — | — | Calendrier des saisons nettoyé |
+| `GET` | `/api/cart` | Bearer | client | Panier du client connecté |
+| `POST` | `/api/cart/items` | Bearer | client | Ajouter un produit au panier (`201`) |
+| `PATCH` | `/api/cart/items/{id}` | Bearer | client propriétaire | Modifier la quantité d'une ligne |
+| `DELETE` | `/api/cart/items/{id}` | Bearer | client propriétaire | Retirer une ligne (`204`) |
+| `POST` | `/api/orders` | Bearer | client | Checkout atomique : 1 commande + N sous-commandes (`201`) |
+| `GET` | `/api/orders` | Bearer | client | Commandes du client connecté |
+| `GET` | `/api/orders/{id}` | Bearer | client propriétaire | Détail d'une commande |
+| `GET` | `/api/suborders` | Bearer | producteur | Sous-commandes du producteur (`status` optionnel) |
+| `PATCH` | `/api/suborders/{id}/status` | Bearer | producteur propriétaire | Transition de statut (`409` si interdite) |
 
 **Erreurs :** `401` (JWT absent/invalide/expiré), `403` (mauvais rôle), `404` (ressource absente
-ou n'appartenant pas au producteur), `409` (email déjà utilisé), `422` (validation Pydantic ou
-règle métier, ex. stock décimal pour `unite`). Format : `{"detail": "message en français"}` ou
-liste d'erreurs Pydantic pour `422`.
+ou n'appartenant pas au propriétaire), `409` (email déjà utilisé, stock insuffisant, transition
+interdite), `422` (validation Pydantic, quantité invalide, panier vide, produit indisponible).
+Format : `{"detail": "message en français"}` ou liste d'erreurs Pydantic pour `422`.
 
 ---
 
@@ -198,9 +242,11 @@ black --check app tests
 python -m pytest
 ```
 
-- **47 tests** : 29 tests unitaires (bcrypt/JWT, règles de quantité et d'arrondi, schémas Pydantic)
-  et 18 tests d'intégration (auth, RBAC, CRUD produits + ownership, filtres catalogue, CORS, seed
-  idempotent) sur une base SQLite temporaire en mémoire.
+- **98 tests** : tests unitaires (bcrypt/JWT, règles de quantité/arrondi, pricing anti-gaspi,
+  typologie des quantités, machine à états, nettoyage CSV des saisons, schémas Pydantic) et tests
+  d'intégration (auth, RBAC, CRUD produits + ownership, filtres catalogue et `season`, CORS, seed
+  idempotent, panier/ownership, checkout multi-producteurs + rollback, sous-commandes et
+  transitions, import des saisons) sur une base SQLite temporaire en mémoire.
 - Les tests surchargent `DATABASE_URL` et `SECRET_KEY` **avant** d'importer l'application
   (`tests/conftest.py`) et ne touchent jamais la base de développement.
 - Formatage : `black app tests` ; lint : `ruff check app tests`.
@@ -213,8 +259,10 @@ alembic current
 alembic revision --autogenerate -m "describe change"
 ```
 
-La migration `0001_initial` crée `users` et `products`, et sa descente (`alembic downgrade base`)
-supprime les deux tables ; la séquence upgrade/downgrade/upgrade a été vérifiée sur SQLite.
+La migration `0001_initial` crée `users` et `products` ; `0002_cart_orders_seasonality` ajoute
+`carts`, `cart_items`, `orders`, `sub_orders`, `sub_order_items` et `seasonal_calendar`. La
+séquence `upgrade head` / `downgrade base` / `upgrade head` a été vérifiée sur SQLite. Le CSV des
+saisons s'importe aussi indépendamment : `python -m app.scripts.import_seasons`.
 
 ### Frontend (depuis `frontend/`)
 
@@ -239,9 +287,19 @@ npm run build
 
 - Tables : `users` (`email` unique, `role` avec contrainte `CHECK`, `farm_name`), `products`
   (`producer_id` FK, `category`, `unit_type`, `price_per_unit`, `stock`, `is_fresh`,
-  `harvest_date`, `waste_threshold`, `is_active`, horodatages). Index : `users.email` (unique),
-  `products.name`, `(producer_id, is_active)`, `(category, is_active)`.
-- Relations chargées en une requête avec `joinedload` (pas de N+1 sur le catalogue ni `/mine`).
+  `harvest_date`, `waste_threshold`, `is_active`, horodatages), `carts` / `cart_items` (un panier
+  par client, quantité `Decimal`, unicité `(cart_id, product_id)`), `orders` (`reference` unique,
+  totaux), `sub_orders` (statut + totaux par producteur), `sub_order_items` (instantanés
+  nom/unité/quantité/prix/remise), `seasonal_calendar` (`normalized_name` unique, mois 1–12).
+  Index sur les clés étrangères et colonnes filtrées (`users.email`, `products.name`,
+  `(producer_id, is_active)`, `(category, is_active)`, `carts.client_id` unique,
+  `orders.reference` unique, `(orders.client_id, created_at)`, `(sub_orders.producer_id, status)`,
+  `sub_orders.status`, `seasonal_calendar.normalized_name` unique).
+- Relations chargées avec `joinedload`/`selectinload` (catalogue, `/mine`, panier, commandes,
+  sous-commandes) pour éviter les N+1 ; le petit calendrier des saisons est chargé une fois par
+  requête.
+- Checkout : transaction unique avec `SELECT ... FOR UPDATE` sur les produits sous PostgreSQL ;
+  en cas d'erreur (`422`/`409`), rollback complet (stock et panier inchangés).
 - Aucun secret dans le dépôt : `.env` est ignoré, `.env.example` documente les variables.
 - CORS restreint aux origines de `CORS_ORIGINS` ; validation Pydantic sur toutes les entrées ;
   ORM SQLAlchemy uniquement ; les erreurs internes ne divulguent aucune trace.
