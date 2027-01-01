@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import Alert from '../components/Alert'
+import OrderTimeline from '../components/OrderTimeline'
 import { formatPrice, formatQuantity } from '../lib/format'
 import { useAuthStore } from '../store/auth'
 import { STATUS, useOrderStore } from '../store/orders'
@@ -15,6 +17,7 @@ export default function Orders() {
   const user = useAuthStore((state) => state.user)
   const subOrders = useOrderStore((state) => state.subOrders)
   const move = useOrderStore((state) => state.move)
+  const confirmation = useLocation().state?.confirmation
   const isProducer = user.role === 'producteur'
   const visible = subOrders.filter((order) =>
     isProducer ? order.producerId === user.id : order.clientId === user.id,
@@ -28,6 +31,11 @@ export default function Orders() {
       <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
         Mode démo : ces commandes restent dans ce navigateur.
       </p>
+      {confirmation && (
+        <Alert type="success" title="Commande confirmée (démo)" className="mt-4">
+          {confirmation.reference} · total {formatPrice(confirmation.total)}
+        </Alert>
+      )}
       {visible.length === 0 && (
         <p className="mt-8 text-center text-stone-600">
           Aucune commande pour le moment.{' '}
@@ -47,6 +55,7 @@ export default function Orders() {
                 {STATUS[order.status].label}
               </span>
             </div>
+            <OrderTimeline status={order.status} />
             <ul className="mt-2 text-sm text-stone-600">
               {order.lines.map((line) => (
                 <li key={line.id} className="flex justify-between gap-3">
@@ -81,6 +90,18 @@ export default function Orders() {
           </li>
         ))}
       </ul>
+      {subOrders.length > 0 && (
+        <button
+          type="button"
+          onClick={() =>
+            window.confirm('Effacer toutes les commandes de démo ?') &&
+            useOrderStore.setState({ subOrders: [] })
+          }
+          className="mt-6 text-sm text-stone-500 hover:underline"
+        >
+          Réinitialiser la démo
+        </button>
+      )}
     </div>
   )
 }

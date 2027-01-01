@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { apiFetch } from '../api/client'
 import { useAuthStore } from './auth'
 
 // Panier local en attendant l'API panier du backend.
@@ -40,6 +41,29 @@ export const useCartStore = create(
             items: found ? items.map((item) => (item === found ? next : item)) : [...items, next],
           }
         })
+      },
+      // Met à jour prix et stock depuis le serveur ; retire les produits disparus.
+      async refresh() {
+        const ids = useCartStore.getState().items.map((item) => item.product.id)
+        const fresh = new Map()
+        await Promise.all(
+          ids.map(async (id) => {
+            try {
+              fresh.set(id, await apiFetch(`/api/products/${id}`, { token: null }))
+            } catch (error) {
+              if (error.status !== 404) throw error
+              fresh.set(id, null)
+            }
+          }),
+        )
+        set(({ items }) => ({
+          items: items.flatMap((item) => {
+            const product = fresh.get(item.product.id)
+            if (product === undefined) return [item]
+            const quantity = product ? clamp(item.quantity, product) : 0
+            return quantity > 0 ? [{ product, quantity }] : []
+          }),
+        }))
       },
       setQuantity(id, quantity) {
         set(({ items }) => ({

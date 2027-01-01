@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { formatPrice, formatQuantity, formatUnitPrice } from '../lib/format'
+import Alert from '../components/Alert'
+import Spinner from '../components/Spinner'
+import { formatPrice, formatUnitPrice } from '../lib/format'
 import { useAuthStore } from '../store/auth'
 import { useOrderStore } from '../store/orders'
 import { priceOf, stepFor, totalOf, useCartStore } from '../store/cart'
@@ -17,9 +20,12 @@ function CartLine({ item: { product, quantity } }) {
         <p className="font-semibold text-stone-900">{product.name}</p>
         <p className="text-sm text-stone-500">
           {formatUnitPrice(priceOf(product), product.unit_type)}
+          {priceOf(product) < Number(product.price_per_unit) && (
+            <del className="ml-2">{formatPrice(product.price_per_unit)}</del>
+          )}
         </p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           className={ROUND_BUTTON}
@@ -28,9 +34,26 @@ function CartLine({ item: { product, quantity } }) {
         >
           −
         </button>
-        <span className="min-w-20 text-center text-sm" aria-live="polite">
-          {formatQuantity(quantity, product.unit_type)}
-        </span>
+        <label className="flex items-center gap-1 text-sm">
+          <input
+            key={quantity}
+            type="number"
+            min="0"
+            max={Number(product.stock)}
+            step={product.unit_type === 'unite' ? 1 : 0.001}
+            defaultValue={quantity}
+            onBlur={(event) => {
+              const value = Number(event.target.value)
+              if (event.target.value === '' || Number.isNaN(value)) event.target.value = quantity
+              else
+                setQuantity(product.id, product.unit_type === 'unite' ? Math.floor(value) : value)
+            }}
+            onKeyDown={(event) => event.key === 'Enter' && event.target.blur()}
+            className="w-20 rounded-lg border border-stone-300 bg-white px-2 py-1 text-center"
+            aria-label={`Quantité de ${product.name}`}
+          />
+          {product.unit_type === 'unite' ? 'u.' : 'kg'}
+        </label>
         <button
           type="button"
           className={ROUND_BUTTON}
@@ -61,12 +84,21 @@ export default function Cart() {
   const user = useAuthStore((state) => state.user)
   const checkout = useOrderStore((state) => state.checkout)
   const navigate = useNavigate()
+  const refresh = useCartStore((state) => state.refresh)
+  const [sync, setSync] = useState('loading')
+
+  useEffect(() => {
+    refresh()
+      .then(() => setSync('ok'))
+      .catch(() => setSync('error'))
+  }, [refresh])
 
   function handleOrder() {
     if (!user) return navigate('/login', { state: { from: '/panier' } })
-    checkout(items, user.id)
+    const total = totalOf(items)
+    const reference = checkout(items, user.id)
     clear()
-    navigate('/commandes')
+    navigate('/commandes', { state: { confirmation: { reference, total } } })
   }
 
   if (items.length === 0) {
@@ -92,6 +124,16 @@ export default function Cart() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <h1 className="text-2xl font-bold text-stone-900">Mon panier</h1>
+      {sync === 'loading' && (
+        <div className="mt-3">
+          <Spinner size="sm" label="Vérification des prix et du stock…" />
+        </div>
+      )}
+      {sync === 'error' && (
+        <Alert type="error" className="mt-3">
+          Impossible de vérifier les prix et le stock. Rechargez la page avant de commander.
+        </Alert>
+      )}
       {Object.entries(groups).map(([producerId, lines]) => (
         <section
           key={producerId}
@@ -124,7 +166,8 @@ export default function Cart() {
         <button
           type="button"
           onClick={handleOrder}
-          className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+          disabled={sync !== 'ok'}
+          className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
         >
           {user ? 'Commander (démo)' : 'Se connecter pour commander'}
         </button>

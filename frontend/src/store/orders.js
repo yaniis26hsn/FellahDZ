@@ -36,6 +36,7 @@ export const useOrderStore = create(
           })),
         }))
         set(({ subOrders }) => ({ subOrders: [...created, ...subOrders] }))
+        return reference
       },
       move(id, status) {
         set(({ subOrders }) => ({
