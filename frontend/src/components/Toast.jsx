@@ -15,10 +15,14 @@ export default function Toast() {
     <div role="status" className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
       {notice && (
         <p className="toast rounded-xl bg-emerald-700 px-4 py-3 text-sm text-white shadow-lg">
-          {notice.name} ajouté au panier ·{' '}
-          <Link to="/panier" className="font-semibold underline">
-            Voir
-          </Link>
+          {notice.error || (
+            <>
+              {notice.name} ajouté au panier ·{' '}
+              <Link to="/panier" className="font-semibold underline">
+                Voir
+              </Link>
+            </>
+          )}
         </p>
       )}
     </div>
