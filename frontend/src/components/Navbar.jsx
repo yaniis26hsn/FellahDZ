@@ -50,6 +50,9 @@ export default function Navbar() {
             Catalogue
           </NavLink>
 
+          <NavLink to="/saisons" className={navLinkClass}>
+            Saisons
+          </NavLink>
           <ThemeToggle />
           {user?.role !== 'producteur' && (
             <NavLink to="/panier" className={navLinkClass}>
