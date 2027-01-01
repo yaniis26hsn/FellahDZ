@@ -4,7 +4,6 @@ import AddToCartButton from '../components/AddToCartButton'
 import Icon from '../components/Icon'
 import Alert from '../components/Alert'
 import ProductCard from '../components/ProductCard'
-import Spinner from '../components/Spinner'
 import { apiFetch } from '../api/client'
 import { CATEGORY_OPTIONS } from '../lib/format'
 import { useAuthStore } from '../store/auth'
@@ -257,8 +256,11 @@ export default function Home() {
 
         <div className="mt-7">
           {loading ? (
-            <div className="grid min-h-56 place-items-center rounded-2xl border border-dashed border-stone-300 bg-white/60">
-              <Spinner label="Chargement du catalogue…" />
+            <div role="status" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <span className="sr-only">Chargement du catalogue…</span>
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="h-72 animate-pulse rounded-2xl bg-stone-200" />
+              ))}
             </div>
           ) : error ? (
             <Alert type="error" title="Impossible de charger le catalogue">
