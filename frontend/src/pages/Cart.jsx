@@ -1,17 +1,16 @@
-import Icon from '../components/Icon'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { apiFetch } from '../api/client'
 import Alert from '../components/Alert'
 import Spinner from '../components/Spinner'
 import { formatPrice, formatUnitPrice } from '../lib/format'
 import { useAuthStore } from '../store/auth'
-import { useOrderStore } from '../store/orders'
-import { priceOf, stepFor, totalOf, useCartStore } from '../store/cart'
+import { stepFor, useCartStore } from '../store/cart'
 
 const ROUND_BUTTON =
   'grid h-8 w-8 place-items-center rounded-lg border border-stone-300 bg-white font-semibold text-stone-700 transition hover:bg-stone-50 disabled:opacity-40'
 
-function CartLine({ item: { product, quantity } }) {
+function CartLine({ item: { id, product, quantity, lineTotal } }) {
   const setQuantity = useCartStore((state) => state.setQuantity)
   const step = stepFor(product.unit_type)
 
@@ -20,8 +19,8 @@ function CartLine({ item: { product, quantity } }) {
       <div>
         <p className="font-semibold text-stone-900">{product.name}</p>
         <p className="text-sm text-stone-500">
-          {formatUnitPrice(priceOf(product), product.unit_type)}
-          {priceOf(product) < Number(product.price_per_unit) && (
+          {formatUnitPrice(product.final_unit_price, product.unit_type)}
+          {Number(product.final_unit_price) < Number(product.price_per_unit) && (
             <del className="ml-2">{formatPrice(product.price_per_unit)}</del>
           )}
         </p>
@@ -30,7 +29,7 @@ function CartLine({ item: { product, quantity } }) {
         <button
           type="button"
           className={ROUND_BUTTON}
-          onClick={() => setQuantity(product.id, quantity - step)}
+          onClick={() => setQuantity(id, quantity - step)}
           aria-label={`Diminuer ${product.name}`}
         >
           −
@@ -46,8 +45,7 @@ function CartLine({ item: { product, quantity } }) {
             onBlur={(event) => {
               const value = Number(event.target.value)
               if (event.target.value === '' || Number.isNaN(value)) event.target.value = quantity
-              else
-                setQuantity(product.id, product.unit_type === 'unite' ? Math.floor(value) : value)
+              else setQuantity(id, product.unit_type === 'unite' ? Math.floor(value) : value)
             }}
             onKeyDown={(event) => event.key === 'Enter' && event.target.blur()}
             className="w-20 rounded-lg border border-stone-300 bg-white px-2 py-1 text-center"
@@ -58,19 +56,17 @@ function CartLine({ item: { product, quantity } }) {
         <button
           type="button"
           className={ROUND_BUTTON}
-          onClick={() => setQuantity(product.id, quantity + step)}
+          onClick={() => setQuantity(id, quantity + step)}
           disabled={quantity >= Number(product.stock)}
           aria-label={`Augmenter ${product.name}`}
         >
           +
         </button>
-        <span className="min-w-28 text-right font-semibold">
-          {formatPrice(priceOf(product) * quantity)}
-        </span>
+        <span className="min-w-28 text-right font-semibold">{formatPrice(lineTotal)}</span>
         <button
           type="button"
           className="text-sm text-red-700 hover:underline"
-          onClick={() => setQuantity(product.id, 0)}
+          onClick={() => setQuantity(id, 0)}
         >
           Retirer
         </button>
@@ -82,30 +78,41 @@ function CartLine({ item: { product, quantity } }) {
 export default function Cart() {
   const items = useCartStore((state) => state.items)
   const clear = useCartStore((state) => state.clear)
+  const total = useCartStore((state) => state.total)
+  const load = useCartStore((state) => state.load)
   const user = useAuthStore((state) => state.user)
-  const checkout = useOrderStore((state) => state.checkout)
   const navigate = useNavigate()
-  const refresh = useCartStore((state) => state.refresh)
   const [sync, setSync] = useState('loading')
+  const [error, setError] = useState('')
+  const isClient = user?.role === 'client'
 
   useEffect(() => {
-    refresh()
+    if (!isClient) return
+    load()
       .then(() => setSync('ok'))
       .catch(() => setSync('error'))
-  }, [refresh])
+  }, [isClient, load])
 
-  function handleOrder() {
-    if (!user) return navigate('/login', { state: { from: '/panier' } })
-    const total = totalOf(items)
-    const reference = checkout(items, user.id)
-    clear()
-    navigate('/commandes', { state: { confirmation: { reference, total } } })
+  async function handleOrder() {
+    setSync('sending')
+    setError('')
+    try {
+      const order = await apiFetch('/api/orders', { method: 'POST' })
+      await load()
+      const confirmation = { reference: order.reference, total: order.total_amount }
+      navigate('/commandes', { state: { confirmation } })
+    } catch (err) {
+      setError(err.message)
+      setSync('ok')
+    }
   }
 
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <Icon name="panier" className="mx-auto h-12 w-12 text-emerald-600" />
+        <p className="text-4xl" aria-hidden="true">
+          🧺
+        </p>
         <h1 className="mt-3 text-xl font-bold text-stone-900">Votre panier est vide</h1>
         <Link
           to="/"
@@ -123,6 +130,11 @@ export default function Cart() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <h1 className="text-2xl font-bold text-stone-900">Mon panier</h1>
+      {error && (
+        <Alert type="error" className="mt-3">
+          {error}
+        </Alert>
+      )}
       {sync === 'loading' && (
         <div className="mt-3">
           <Spinner size="sm" label="Vérification des prix et du stock…" />
@@ -147,7 +159,8 @@ export default function Cart() {
             ))}
           </ul>
           <p className="border-t border-stone-200 pt-3 text-right text-sm">
-            Sous-total : <strong>{formatPrice(totalOf(lines))}</strong>
+            Sous-total :{' '}
+            <strong>{formatPrice(lines.reduce((sum, item) => sum + item.lineTotal, 0))}</strong>
           </p>
         </section>
       ))}
@@ -159,7 +172,7 @@ export default function Cart() {
         >
           Vider le panier
         </button>
-        <p className="text-lg font-bold">Total : {formatPrice(totalOf(items))}</p>
+        <p className="text-lg font-bold">Total : {formatPrice(total)}</p>
       </div>
       <div className="mt-3 text-right">
         <button
@@ -168,7 +181,7 @@ export default function Cart() {
           disabled={sync !== 'ok'}
           className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
         >
-          {user ? 'Commander (démo)' : 'Se connecter pour commander'}
+          {sync === 'sending' ? 'Envoi…' : 'Commander'}
         </button>
       </div>
     </div>
