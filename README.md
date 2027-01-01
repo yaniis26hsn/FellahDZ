@@ -16,6 +16,17 @@
 
 **Kanban :** [PanierLocal (FellahDZ) — GitHub Project](https://github.com/users/yaniis26hsn/projects/1)
 
+### Liens en ligne
+
+| Service | URL |
+| --- | --- |
+| Frontend (Vercel) | <https://fellahdz-three.vercel.app> |
+| Backend (Render) | <https://fellahdzapi.onrender.com> |
+| Swagger | <https://fellahdzapi.onrender.com/docs> |
+| Santé | <https://fellahdzapi.onrender.com/health> |
+
+> Le backend Render est sur l'offre gratuite : le premier appel peut prendre 30 à 60 s (cold start).
+
 ---
 
 ## 1. État du projet — Sprint 1
