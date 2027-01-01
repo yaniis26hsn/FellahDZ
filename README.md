@@ -341,3 +341,15 @@ npm run build
 - **Point quotidien de 15 min** : fait hier / prévu aujourd'hui / blocages.
 - **Règle d'or** : si le temps manque, réduire la finition UI — jamais l'auth, le catalogue, la
   CI, le Kanban ou le brouillon UML.
+
+## Aperçu de l'interface
+
+| Catalogue | Calendrier des saisons |
+| --- | --- |
+| ![Catalogue](docs/captures/catalogue.png) | ![Saisons](docs/captures/saisons.png) |
+
+| Panier | Commandes du producteur |
+| --- | --- |
+| ![Panier](docs/captures/panier.png) | ![Commandes](docs/captures/commandes.png) |
+
+Tests du frontend : `cd frontend && npm test`

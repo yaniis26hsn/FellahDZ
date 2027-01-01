@@ -246,6 +246,14 @@ export default function ProducerDashboard() {
           <p className="mt-1 text-sm text-stone-600">
             {user?.farm_name ? `${user.farm_name} · ` : ''}Gérez vos produits et leur visibilité.
           </p>
+          <p className="mt-2 flex flex-wrap gap-2 text-sm font-medium">
+            <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">
+              {products.filter((product) => product.is_active).length} en vente
+            </span>
+            <span className="rounded-full bg-red-50 px-3 py-1 text-red-800">
+              {products.filter((product) => Number(product.stock) <= 0).length} en rupture
+            </span>
+          </p>
         </div>
         <button
           type="button"

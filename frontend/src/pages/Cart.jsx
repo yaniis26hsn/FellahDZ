@@ -79,6 +79,7 @@ export default function Cart() {
   const items = useCartStore((state) => state.items)
   const clear = useCartStore((state) => state.clear)
   const total = useCartStore((state) => state.total)
+  const discount = useCartStore((state) => state.discount)
   const load = useCartStore((state) => state.load)
   const user = useAuthStore((state) => state.user)
   const navigate = useNavigate()
@@ -172,7 +173,14 @@ export default function Cart() {
         >
           Vider le panier
         </button>
-        <p className="text-lg font-bold">Total : {formatPrice(total)}</p>
+        <div className="text-right">
+          {discount > 0 && (
+            <p className="text-sm font-medium text-emerald-700">
+              Vous économisez {formatPrice(discount)}
+            </p>
+          )}
+          <p className="text-lg font-bold">Total : {formatPrice(total)}</p>
+        </div>
       </div>
       <div className="mt-3 text-right">
         <button

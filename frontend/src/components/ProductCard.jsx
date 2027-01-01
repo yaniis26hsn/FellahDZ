@@ -41,6 +41,11 @@ export default function ProductCard({ product }) {
               Frais
             </span>
           )}
+          {product.is_seasonal && (
+            <span className={`${BADGE_CLASS} bg-emerald-50 text-emerald-800 ring-emerald-200`}>
+              De saison
+            </span>
+          )}
           {hasDiscount && (
             <span className={`${BADGE_CLASS} bg-amber-100 text-amber-900 ring-amber-300`}>
               Anti-gaspi −{product.discount_percent} %

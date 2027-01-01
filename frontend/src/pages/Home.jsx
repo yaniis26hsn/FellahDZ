@@ -35,6 +35,7 @@ function buildQuery(filters, offset) {
   const params = new URLSearchParams()
   if (filters.q.trim()) params.set('q', filters.q.trim())
   if (filters.category) params.set('category', filters.category)
+  if (filters.season) params.set('season', 'true')
   params.set('limit', String(PAGE_SIZE))
   params.set('offset', String(offset))
   return params.toString()
@@ -46,6 +47,7 @@ export default function Home() {
 
   const [searchInput, setSearchInput] = useState('')
   const [category, setCategory] = useState('')
+  const [season, setSeason] = useState(false)
   const [appliedQuery, setAppliedQuery] = useState('')
   const [products, setProducts] = useState([])
   const [total, setTotal] = useState(0)
@@ -63,7 +65,7 @@ export default function Home() {
       setError('')
       setMoreError('')
       try {
-        const query = buildQuery({ q: appliedQuery, category }, 0)
+        const query = buildQuery({ q: appliedQuery, category, season }, 0)
         const data = await apiFetch(`/api/products?${query}`, {
           token: null,
           signal: controller.signal,
@@ -82,13 +84,13 @@ export default function Home() {
 
     loadCatalog()
     return () => controller.abort()
-  }, [appliedQuery, category, reloadKey])
+  }, [appliedQuery, category, season, reloadKey])
 
   async function handleLoadMore() {
     setLoadingMore(true)
     setMoreError('')
     try {
-      const query = buildQuery({ q: appliedQuery, category }, products.length)
+      const query = buildQuery({ q: appliedQuery, category, season }, products.length)
       const data = await apiFetch(`/api/products?${query}`, { token: null })
       setProducts((current) => {
         const known = new Set(current.map((item) => item.id))
@@ -111,9 +113,10 @@ export default function Home() {
     setSearchInput('')
     setAppliedQuery('')
     setCategory('')
+    setSeason(false)
   }
 
-  const hasFilters = Boolean(appliedQuery.trim() || category)
+  const hasFilters = Boolean(appliedQuery.trim() || category || season)
   const isProducer = Boolean(token && user?.role === 'producteur')
 
   return (
@@ -253,6 +256,15 @@ export default function Home() {
             </button>
           )}
         </form>
+        <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-sm text-stone-700">
+          <input
+            type="checkbox"
+            checked={season}
+            onChange={(event) => setSeason(event.target.checked)}
+            className="h-4 w-4 accent-emerald-600"
+          />
+          Produits de saison uniquement
+        </label>
 
         <div className="mt-7">
           {loading ? (
@@ -302,11 +314,6 @@ export default function Home() {
                 {products.map((product) => (
                   <div key={product.id} className="flex flex-col gap-2">
                     <ProductCard product={product} />
-                    {product.is_seasonal && (
-                      <span className="text-xs font-semibold text-emerald-700">
-                        🌿 Produit de saison
-                      </span>
-                    )}
                     <AddToCartButton product={product} />
                   </div>
                 ))}

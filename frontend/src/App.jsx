@@ -3,6 +3,7 @@ import { Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { checkHealth } from './api/client'
 import Navbar from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
+import Seasons from './pages/Seasons'
 import Toast from './components/Toast'
 import Cart from './pages/Cart'
 import Home from './pages/Home'
@@ -98,6 +99,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/saisons" element={<Seasons />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route

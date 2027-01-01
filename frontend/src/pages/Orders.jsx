@@ -21,6 +21,8 @@ export default function Orders() {
   const isProducer = user.role === 'producteur'
   const [visible, setVisible] = useState(null)
   const [error, setError] = useState('')
+  const [filter, setFilter] = useState('')
+  const shown = visible?.filter((order) => !filter || order.status === filter)
 
   const load = useCallback(async () => {
     const data = await apiFetch(isProducer ? '/api/suborders' : '/api/orders')
@@ -71,8 +73,24 @@ export default function Orders() {
           </Link>
         </p>
       )}
+      {isProducer && visible?.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {['', ...Object.keys(STATUS)].map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              aria-pressed={filter === key}
+              className={`rounded-full border px-3 py-1 text-sm ${filter === key ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-stone-300'}`}
+            >
+              {key ? STATUS[key].label : 'Toutes'} (
+              {visible.filter((order) => !key || order.status === key).length})
+            </button>
+          ))}
+        </div>
+      )}
       <ul className="mt-5 space-y-4">
-        {visible?.map((order) => (
+        {shown?.map((order) => (
           <li key={order.id} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-semibold text-stone-900">
@@ -96,6 +114,11 @@ export default function Orders() {
             <p className="mt-2 border-t border-stone-100 pt-2 text-right font-semibold">
               {formatPrice(order.total)}
             </p>
+            {Number(order.total_discount) > 0 && (
+              <p className="text-right text-sm text-emerald-700">
+                Économie anti-gaspi : {formatPrice(order.total_discount)}
+              </p>
+            )}
             {isProducer && (
               <div className="mt-2 flex justify-end gap-2">
                 {STATUS[order.status].next.map((status) => (
